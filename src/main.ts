@@ -112,6 +112,15 @@ const combat = new CombatEngine(audio, {
       net.sendCombatEvent({ kind: 'special', fighterId: fighter.id });
     }
   },
+  onBeastEvolve: (fighter) => {
+    const def = getCharacter(fighter.characterId);
+    sceneMgr.spawnShockwave(fighter.x, fighter.y + 1.1, fighter.z, def.beastColor, 5.2, 0);
+    sceneMgr.spawnShockwave(fighter.x, fighter.y + 1.1, fighter.z, '#facc15', 4.0, Math.PI / 2);
+    sceneMgr.spawnParticles(fighter.x, fighter.y + 1.1, fighter.z, def.beastColor, 34, 14);
+    sceneMgr.addTrauma(0.75);
+    showSuperBanner(`🐉 ${fighter.name} → ¡${def.beastName}!`, def.beastColor);
+    if (fighter.isLocal) input.rumble(0.9, 0.6, 260);
+  },
   onKO: (victim, killer) => {
     sceneMgr.spawnParticles(victim.x, victim.y + 1.0, victim.z, '#ef4444', 28, 12);
     sceneMgr.addTrauma(0.75);
@@ -469,6 +478,7 @@ function showScreen(screen: 'title' | 'lobby' | 'playing' | 'victory') {
   $('lobby-screen').classList.toggle('hidden', screen !== 'lobby');
   $('victory-screen').classList.toggle('hidden', screen !== 'victory');
   $('hud').classList.toggle('hidden', screen !== 'playing');
+  $('training-bar').classList.toggle('hidden', screen !== 'playing' || !combat.mode.isTraining);
 
   const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 920;
   $('touch-overlay').classList.toggle('hidden', screen !== 'playing' || !isTouchDevice);
@@ -521,7 +531,7 @@ function buildMatchHUD() {
 }
 
 function updateMatchHUD() {
-  $('timer-box').textContent = String(Math.max(0, Math.ceil(combat.roundTimer)));
+  $('timer-box').textContent = combat.mode.isTraining ? '∞' : String(Math.max(0, Math.ceil(combat.roundTimer)));
 
   const lavaBanner = $('lava-banner');
   if (combat.mode.hasLava && (combat.lavaWarning || combat.lavaActive)) {
@@ -762,7 +772,8 @@ function getPlayerName(): string {
 $('btn-play-bots').onclick = () => {
   matchType = 'bots';
   localPlayerId = 'local_p1';
-  const botCount = Number($<HTMLSelectElement>('bot-count-select').value) || 3;
+  const mode = getGameMode(selectedMode);
+  const botCount = mode.isTraining ? 1 : (Number($<HTMLSelectElement>('bot-count-select').value) || 3);
   const players: RoomPlayerInfo[] = [{
     id: localPlayerId,
     name: getPlayerName(),
@@ -774,6 +785,34 @@ $('btn-play-bots').onclick = () => {
     slotIndex: 0
   }];
   startMatchFlow(selectedMode, players, botCount);
+};
+
+// Training Mode Live Controls
+$<HTMLSelectElement>('training-dummy-sel').onchange = (e) => {
+  combat.trainingDummyMode = (e.target as HTMLSelectElement).value as 'stand' | 'walk' | 'attack' | 'block';
+  showToast(`Dummy: ${combat.trainingDummyMode}`);
+};
+$('btn-train-orb').onclick = () => {
+  combat.spawnMythicOrb();
+  audio.uiClick();
+  showToast('🐉 ¡Orbe Mitológico invocado! ¡Agárralo para evolucionar!');
+};
+$('btn-train-sp').onclick = () => {
+  const me = combat.getFighter(localPlayerId);
+  if (me) { me.sp = 100; me.specialCooldown = 0; }
+  audio.combo();
+  showToast('⚡ Especial cargado al 100%');
+};
+$('btn-train-reset').onclick = () => {
+  for (const f of combat.fighters) {
+    f.damagePercent = 0;
+    f.hp = f.maxHp;
+    f.x = f.isLocal ? -4 : 4;
+    f.y = 0;
+    f.vx = 0;
+    f.vy = 0;
+  }
+  audio.uiClick();
 };
 
 $('btn-local-2p').onclick = () => {

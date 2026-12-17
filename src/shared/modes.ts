@@ -23,6 +23,28 @@ export const GAME_MODES: GameModeDef[] = [
     stocks: 3
   },
   {
+    id: 'entrenamiento',
+    name: 'Entrenamiento',
+    emoji: '🏋️',
+    shortDesc: 'Práctica tipo Smash: tiempo infinito, controla al dummy y prueba el Modo Bestia.',
+    rulesDesc: 'Practica combos, escudo, especiales y evoluciona a Bestia Mitológica cuando quieras.',
+    badgeColor: '#0b4da2',
+    roundSeconds: 999,
+    damageMultiplier: 1.0,
+    knockbackMultiplier: 1.1,
+    gravityMultiplier: 0.95,
+    speedMultiplier: 1.08,
+    jumpMultiplier: 1.1,
+    hasTeams: false,
+    hasLava: false,
+    hasMeteors: false,
+    hasWheelchairs: false,
+    hasRingOut: true,
+    isSmash: true,
+    isTraining: true,
+    stocks: 99
+  },
+  {
     id: 'clasico',
     name: 'Patio Clásico',
     emoji: '🥊',

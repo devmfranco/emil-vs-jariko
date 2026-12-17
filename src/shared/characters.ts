@@ -15,6 +15,8 @@ export const CHARACTERS: CharacterDef[] = [
     tagline: 'Rápido, tramposo y con banda ninja roja.',
     specialName: 'Queso Explosivo',
     specialDesc: 'Lanza una cuña gigante de queso tóxico que explota al impactar.',
+    beastName: 'CERBERO RATA',
+    beastColor: '#ef4444',
     winPhrases: [
       '¡Emil se robó el queso, la esquina y la dignidad de todos! 🧀🐀',
       '¡Con esa banda roja nadie se salva en el patio! 🐀🔥',
@@ -41,6 +43,8 @@ export const CHARACTERS: CharacterDef[] = [
     tagline: 'Ágil, aéreo y siempre con sus lentes oscuros.',
     specialName: 'Tormenta de Plumas',
     specialDesc: 'Dispara una ráfaga de 4 plumas afiladas mientras salta.',
+    beastName: 'FÉNIX SOLAR',
+    beastColor: '#f97316',
     winPhrases: [
       '¡Jariko se puso los lentes y picoteó sin compasión! 🪶🐦',
       '¡La cigua palmera reina en el patio! ¡Pío, pío, K.O.! 👑',
@@ -67,6 +71,8 @@ export const CHARACTERS: CharacterDef[] = [
     tagline: 'Peleonero de traba, cresta gigante y espuelas de oro.',
     specialName: 'Espuelazo Tornado',
     specialDesc: 'Gira a toda velocidad golpeando a todos los cercanos.',
+    beastName: 'BASILISCO DE ORO',
+    beastColor: '#facc15',
     winPhrases: [
       '¡Kikirikí! ¡Chichi ganó en la traba sin sudar! 🐓🏆',
       '¡Con esas espuelas no hay patio que aguante! 🐓🔥',
@@ -93,6 +99,8 @@ export const CHARACTERS: CharacterDef[] = [
     tagline: 'Tanque pesado. Si baja los cuernos, apártate.',
     specialName: 'Cabezazo de Motor',
     specialDesc: 'Embestida imparable con los cuernos que manda volando.',
+    beastName: 'MINOTAURO TITÁN',
+    beastColor: '#dc2626',
     winPhrases: [
       '¡Melo metió cabeza y barrió el patio entero! 🐐💥',
       '¡Más terco que una chiva en medio de la calle! 🐐👑',
@@ -119,6 +127,8 @@ export const CHARACTERS: CharacterDef[] = [
     tagline: 'Callejero, duro de tumbar y con hueso en boca.',
     specialName: 'Hueso Búmeran',
     specialDesc: 'Lanza un hueso gigante giratorio de alto impacto.',
+    beastName: 'FENRIR LOBO DIVINO',
+    beastColor: '#38bdf8',
     winPhrases: [
       '¡Boby marcó territorio en todo el patio! 🐕🦴',
       '¡Viralata fino, callejero y campeón! 🐕🏆',
@@ -145,6 +155,8 @@ export const CHARACTERS: CharacterDef[] = [
     tagline: 'Salta altísimo con gorra pa’ atrás y cadena.',
     specialName: 'Lengüetazo Trampa',
     specialDesc: 'Dispara un proyectil pegajoso de súper largo alcance.',
+    beastName: 'KRAKEN ANCESTRAL',
+    beastColor: '#a855f7',
     winPhrases: [
       '¡Croac! ¡El sapo tiguerón los dejó viendo estrellitas! 🐸✨',
       '¡Saltando por encima de todos con flow! 🐸🧢',
@@ -171,6 +183,8 @@ export const CHARACTERS: CharacterDef[] = [
     tagline: 'Cola larga, lentes rosas y golpes sísmicos.',
     specialName: 'Coletazo Sísmico',
     specialDesc: 'Onda expansiva en el suelo que levanta a los rivales.',
+    beastName: 'DRAGÓN QUETZAL',
+    beastColor: '#10b981',
     winPhrases: [
       '¡Lola dio un coletazo y tembló el barrio entero! 🦎🌋',
       '¡Con estilo y escamas, nadie le aguanta el paso! 🦎🕶️',
@@ -197,6 +211,8 @@ export const CHARACTERS: CharacterDef[] = [
     tagline: 'Velocidad absurda, combos rápidos y 7 vidas de actitud.',
     specialName: 'Zarpazo Relámpago',
     specialDesc: 'Corte eléctrico veloz que atraviesa y electrocuta.',
+    beastName: 'QUIMERA RELÁMPAGO',
+    beastColor: '#c084fc',
     winPhrases: [
       '¡Miau! ¡Michi los arañó antes de que parpadearan! 🐱⚡',
       '¡El rey de los techos de zinc! 🐱👑',

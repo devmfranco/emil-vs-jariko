@@ -467,11 +467,11 @@ export class SceneManager {
       const targetRotY = f.facing === 1 ? 0 : Math.PI;
       vis.root.rotation.y += (targetRotY - vis.root.rotation.y) * Math.min(1, dt * 18);
 
-      // Organic secondary motion: forward lean when running/dashing, dynamic pitch in air!
+      // Organic secondary motion: forward lean + double-jump 360° flip!
       const moveLean = f.grounded
         ? -Math.max(-0.22, Math.min(0.22, (f.vx * f.facing) * 0.022))
         : Math.max(-0.28, Math.min(0.28, f.vy * 0.018));
-      vis.modelGroup.rotation.z += (moveLean - vis.modelGroup.rotation.z) * Math.min(1, dt * 14);
+      vis.modelGroup.rotation.z = moveLean + f.flipAngle;
 
       // Ragdoll spin for Modo Inválidos or heavy knockback
       vis.root.rotation.z = f.ragdollSpin;
@@ -486,21 +486,24 @@ export class SceneManager {
       }
 
       // Super-ready aura ring at feet!
-      vis.auraMesh.visible = f.alive && f.sp >= 100;
+      vis.auraMesh.visible = f.alive && (f.sp >= 100 || f.beastTimer > 0);
       if (vis.auraMesh.visible) {
-        vis.auraMesh.rotation.z += dt * 4.5;
-        const pulse = 1.0 + Math.sin(this.time * 9) * 0.14;
+        vis.auraMesh.rotation.z += dt * (f.beastTimer > 0 ? 8 : 4.5);
+        const pulse = (f.beastTimer > 0 ? 1.45 : 1.0) + Math.sin(this.time * 10) * 0.16;
         vis.auraMesh.scale.setScalar(pulse);
       }
 
-      // Squash & stretch for juicy landings and jumps
+      // Beast Mode scale boost (1.42x) + squash & stretch!
+      const beastScale = f.beastTimer > 0 ? 1.42 : 1.0;
+      const baseScale = (mode.hasWheelchairs ? 0.88 : 1.0) * beastScale;
       const sy = f.squashY;
       const sxz = 1 / Math.sqrt(Math.max(0.5, sy));
-      vis.modelGroup.scale.set(
-        (mode.hasWheelchairs ? 0.88 : 1) * sxz,
-        (mode.hasWheelchairs ? 0.88 : 1) * sy,
-        (mode.hasWheelchairs ? 0.88 : 1) * sxz
-      );
+      vis.modelGroup.scale.set(baseScale * sxz, baseScale * sy, baseScale * sxz);
+
+      // Blazing Beast particle trail!
+      if (f.alive && f.beastTimer > 0 && Math.random() < 0.45) {
+        this.spawnParticles(f.x + (Math.random() - 0.5) * 0.9, f.y + 1.0, f.z, '#facc15', 1, 3.8);
+      }
 
       // Spin wheelchair wheels when moving!
       if (vis.wheelchair) {
@@ -511,11 +514,8 @@ export class SceneManager {
         });
       }
 
-      // Animation state & mixer update
-      this.models.playAnimation(vis, f.anim, f.anim === 'AttackFast' ? 0.04 : 0.1);
-      if (vis.mixer) {
-        vis.mixer.update(dt);
-      }
+      // 60 FPS real-time articulated limb kinematics!
+      this.models.animateLimbs(vis, f, dt);
 
       // Hurt flash
       const flashing = f.hurtTimer > 0 && Math.floor(f.hurtTimer * 24) % 2 === 0;
@@ -750,33 +750,63 @@ export class SceneManager {
       let obj = this.hazardMeshes.get(h.id);
       if (!obj) {
         const g = new THREE.Group();
-        const rock = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(h.radius * 0.85, 0),
-          new THREE.MeshStandardMaterial({
-            color: 0x450a0a,
-            emissive: 0xf97316,
-            emissiveIntensity: 1.2,
-            roughness: 0.6
-          })
-        );
-        g.add(rock);
-        // Warning ground beam
-        const warn = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.55, 0.55, 0.08, 12),
-          new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.55 })
-        );
-        warn.name = 'warn';
-        g.add(warn);
+        if (h.kind === 'mythic_orb') {
+          // Glowing Smash-Ball style Mythological Beast Evolution Orb!
+          const core = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.62, 1),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+          );
+          g.add(core);
+          const r1 = new THREE.Mesh(
+            new THREE.TorusGeometry(0.95, 0.1, 8, 22),
+            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          );
+          r1.name = 'orbR1';
+          g.add(r1);
+          const r2 = new THREE.Mesh(
+            new THREE.TorusGeometry(0.95, 0.1, 8, 22),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+          );
+          r2.rotation.x = Math.PI / 2;
+          r2.name = 'orbR2';
+          g.add(r2);
+        } else {
+          const rock = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(h.radius * 0.85, 0),
+            new THREE.MeshStandardMaterial({
+              color: 0x450a0a,
+              emissive: 0xf97316,
+              emissiveIntensity: 1.2,
+              roughness: 0.6
+            })
+          );
+          g.add(rock);
+          const warn = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.55, 0.55, 0.08, 12),
+            new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.55 })
+          );
+          warn.name = 'warn';
+          g.add(warn);
+        }
         this.scene.add(g);
         this.hazardMeshes.set(h.id, g);
         obj = g;
       }
       obj.position.set(h.x, h.y, 0);
-      obj.children[0].rotation.x += dt * 5;
-      obj.children[0].rotation.z += dt * 4;
-      const warn = obj.getObjectByName('warn');
-      if (warn) {
-        warn.position.y = -h.y + 0.06;
+      if (h.kind === 'mythic_orb') {
+        obj.rotation.y += dt * 3.5;
+        const r1 = obj.getObjectByName('orbR1');
+        const r2 = obj.getObjectByName('orbR2');
+        if (r1) r1.rotation.x += dt * 5;
+        if (r2) r2.rotation.z += dt * 6;
+        if (Math.random() < 0.45) this.spawnParticles(h.x, h.y, 0, '#facc15', 1, 2.5);
+      } else {
+        obj.children[0].rotation.x += dt * 5;
+        obj.children[0].rotation.z += dt * 4;
+        const warn = obj.getObjectByName('warn');
+        if (warn) {
+          warn.position.y = -h.y + 0.06;
+        }
       }
     }
   }

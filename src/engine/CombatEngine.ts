@@ -16,6 +16,7 @@ import { AudioManager } from './AudioManager';
 export interface CombatEventHooks {
   onHit: (attacker: FighterState, target: FighterState, dmg: number, heavy: boolean, word: string) => void;
   onSpecial: (fighter: FighterState) => void;
+  onBeastEvolve: (fighter: FighterState) => void;
   onKO: (victim: FighterState, killer: FighterState | null) => void;
   onTaunt: (fighter: FighterState, phrase: string) => void;
   onLavaPulse: (active: boolean) => void;
@@ -43,9 +44,11 @@ export class CombatEngine {
 
   // Local visual hit-stop (from game-feel skill)
   public hitStopTimer = 0;
+  public trainingDummyMode: 'stand' | 'walk' | 'attack' | 'block' = 'stand';
 
   private timerAccum = 0;
   private meteorCooldown = 3.0;
+  private orbCooldown = 14.0;
   private lavaCycle = 0;
   private idSeq = 1;
   private aiMemory = new Map<string, { timer: number; input: FighterInput }>();
@@ -146,6 +149,8 @@ export class CombatEngine {
         shieldHp: 100,
         blockHoldTime: 0,
         specialCooldown: 0,
+        beastTimer: 0,
+        flipAngle: 0,
         anim: 'Idle',
         animTime: 0,
         squashY: 1
@@ -174,8 +179,8 @@ export class CombatEngine {
       return;
     }
 
-    // Round timer (host or offline)
-    if (!isOnline || isHost) {
+    // Round timer (infinite in Training mode!)
+    if ((!isOnline || isHost) && !this.mode.isTraining) {
       this.timerAccum += dt;
       if (this.timerAccum >= 1) {
         this.timerAccum -= 1;
@@ -183,6 +188,18 @@ export class CombatEngine {
         if (this.roundTimer <= 0) {
           this.finishMatch();
           return;
+        }
+      }
+    }
+
+    // Periodic Mythological Beast Orb spawn (like Smash Ball!)
+    if (!isOnline || isHost) {
+      const hasOrb = this.hazards.some((h) => h.kind === 'mythic_orb');
+      if (!hasOrb && !this.mode.isTraining) {
+        this.orbCooldown -= dt;
+        if (this.orbCooldown <= 0) {
+          this.orbCooldown = 18 + Math.random() * 6;
+          this.spawnMythicOrb();
         }
       }
     }
@@ -203,6 +220,10 @@ export class CombatEngine {
       if (f.dashTimer > 0) f.dashTimer = Math.max(0, f.dashTimer - dt);
       if (f.tauntTimer > 0) f.tauntTimer = Math.max(0, f.tauntTimer - dt);
       if (f.specialCooldown > 0) f.specialCooldown = Math.max(0, f.specialCooldown - dt);
+      if (f.beastTimer > 0) f.beastTimer = Math.max(0, f.beastTimer - dt);
+      if (f.flipAngle !== 0) {
+        f.flipAngle -= Math.sign(f.flipAngle) * Math.min(Math.abs(f.flipAngle), dt * 15);
+      }
 
       if (f.comboTimer > 0) {
         f.comboTimer -= dt;
@@ -252,8 +273,9 @@ export class CombatEngine {
   private stepFighterPhysics(f: FighterState, inp: FighterInput, dt: number) {
     const def = getCharacter(f.characterId);
     const m = this.mode;
-    const speed = def.stats.speed * m.speedMultiplier;
-    const jumpPower = def.stats.jump * m.jumpMultiplier;
+    const beastSpeed = f.beastTimer > 0 ? 1.22 : 1.0;
+    const speed = def.stats.speed * m.speedMultiplier * beastSpeed;
+    const jumpPower = def.stats.jump * m.jumpMultiplier * (f.beastTimer > 0 ? 1.08 : 1.0);
 
     // Blocking / Shield mechanic (Smash Bros style!)
     if (f.hurtTimer <= 0 && f.atkTimer <= 0 && f.dashTimer <= 0 && inp.block && f.shieldHp > 8) {
@@ -289,6 +311,7 @@ export class CombatEngine {
         f.grounded = false;
         f.jumpsLeft--;
         f.squashY = 1.24;
+        if (isDouble) f.flipAngle = -Math.PI * 2; // 360° Smash front flip!
         this.audio.jump(f.x, isDouble);
       }
 
@@ -570,7 +593,9 @@ export class CombatEngine {
     if (attacker.comboCount > attacker.maxCombo) attacker.maxCombo = attacker.comboCount;
 
     const comboMult = 1 + Math.min(attacker.comboCount - 1, 5) * 0.1;
-    const dmg = Math.round(baseDmg * comboMult * this.mode.damageMultiplier);
+    const beastDmgMult = attacker.beastTimer > 0 ? 1.6 : 1.0;
+    const beastKbMult = attacker.beastTimer > 0 ? 1.45 : 1.0;
+    const dmg = Math.round(baseDmg * comboMult * this.mode.damageMultiplier * beastDmgMult);
 
     this.lastHitBy.set(target.id, attacker.id);
     if (this.mode.isSmash) {
@@ -591,13 +616,13 @@ export class CombatEngine {
       target.vy = 6.2;
     } else if (this.mode.isSmash) {
       // Real Super Smash Bros knockback scaling with damagePercent!
-      const baseKB = heavy ? 9.5 : 5.2;
-      const scaleKB = (target.damagePercent * (heavy ? 0.165 : 0.095)) * this.mode.knockbackMultiplier;
+      const baseKB = (heavy ? 9.5 : 5.2) * beastKbMult;
+      const scaleKB = (target.damagePercent * (heavy ? 0.165 : 0.095)) * this.mode.knockbackMultiplier * beastKbMult;
       const totalKB = (baseKB + scaleKB) / tDef.stats.weight;
       target.vx = dir2 * totalKB;
-      target.vy = (heavy ? 6.5 : 3.5) + (target.damagePercent * (heavy ? 0.09 : 0.045));
+      target.vy = ((heavy ? 6.5 : 3.5) + (target.damagePercent * (heavy ? 0.09 : 0.045))) * (attacker.beastTimer > 0 ? 1.2 : 1.0);
     } else {
-      const kb = ((heavy ? 11.5 : 6.2) * this.mode.knockbackMultiplier) / tDef.stats.weight;
+      const kb = ((heavy ? 11.5 : 6.2) * this.mode.knockbackMultiplier * beastKbMult) / tDef.stats.weight;
       target.vx = dir2 * kb;
       target.vy = (heavy ? 8.8 : 4.2) * (this.mode.hasWheelchairs ? 1.15 : 1);
     }
@@ -738,10 +763,45 @@ export class CombatEngine {
     }
   }
 
+  public spawnMythicOrb() {
+    this.hazards.push({
+      id: `orb_${this.idSeq++}`,
+      kind: 'mythic_orb',
+      x: (Math.random() - 0.5) * 10,
+      y: 3.4 + Math.random() * 2.2,
+      vx: (Math.random() < 0.5 ? -1 : 1) * 2.2,
+      vy: 0,
+      radius: 1.0,
+      life: 16.0,
+      warningTimer: 0
+    });
+  }
+
   private updateHazards(dt: number, isOnline: boolean, isHost: boolean) {
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i];
       h.life -= dt;
+      if (h.kind === 'mythic_orb') {
+        h.x += h.vx * dt;
+        h.y += Math.sin(h.life * 3.2) * 1.4 * dt;
+        if (Math.abs(h.x) > this.stage.floorHalfW - 2) h.vx *= -1;
+        let claimed = false;
+        for (const f of this.fighters) {
+          if (!f.alive) continue;
+          if (Math.abs(f.x - h.x) < 1.5 && Math.abs((f.y + 1.0) - h.y) < 1.6) {
+            f.beastTimer = 14.0;
+            f.sp = 100;
+            f.specialCooldown = 0;
+            this.audio.special(f.x);
+            this.hooks.onBeastEvolve(f);
+            claimed = true;
+            break;
+          }
+        }
+        if (claimed || h.life <= 0) this.hazards.splice(i, 1);
+        continue;
+      }
+
       h.x += h.vx * dt;
       h.y += h.vy * dt;
 
@@ -789,6 +849,23 @@ export class CombatEngine {
 
     if (mem.timer > 0) return mem.input;
     mem.timer = 0.14 + Math.random() * 0.18;
+
+    // Training Mode Dummy behaviors!
+    if (this.mode.isTraining) {
+      if (this.trainingDummyMode === 'stand') {
+        mem.input.moveX = 0;
+        return mem.input;
+      }
+      if (this.trainingDummyMode === 'block') {
+        mem.input.moveX = 0;
+        mem.input.block = true;
+        return mem.input;
+      }
+      if (this.trainingDummyMode === 'walk') {
+        mem.input.moveX = Math.sin(bot.animTime * 1.2) > 0 ? 0.65 : -0.65;
+        return mem.input;
+      }
+    }
 
     // Avoid Ring-Out edges first
     if (this.mode.hasRingOut && Math.abs(bot.x) > RINGOUT_HALF_W - 2.4) {
@@ -850,6 +927,7 @@ export class CombatEngine {
   }
 
   private checkVictoryCondition() {
+    if (this.mode.isTraining) return;
     const alive = this.fighters.filter((f) => f.alive);
     if (this.mode.hasTeams) {
       const t1 = alive.filter((f) => f.team === 1);

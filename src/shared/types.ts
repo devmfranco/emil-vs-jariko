@@ -10,6 +10,7 @@ export type CharacterId =
 
 export type GameModeId =
   | 'smash'
+  | 'entrenamiento'
   | 'clasico'
   | 'infierno'
   | 'invalidos'
@@ -51,6 +52,8 @@ export interface CharacterDef {
   tagline: string;
   specialName: string;
   specialDesc: string;
+  beastName: string;
+  beastColor: string;
   winPhrases: string[];
   stats: {
     hp: number;
@@ -83,6 +86,7 @@ export interface GameModeDef {
   hasWheelchairs: boolean;
   hasRingOut: boolean;
   isSmash: boolean;
+  isTraining?: boolean;
   stocks: number;
 }
 
@@ -146,6 +150,8 @@ export interface FighterState {
   shieldHp: number; // 0..100
   blockHoldTime: number;
   specialCooldown: number;
+  beastTimer: number; // >0 when evolved into Mythological Beast!
+  flipAngle: number;  // 360° flip on double-jump or spin specials
 
   // Visual state
   anim: AnimState;
@@ -174,7 +180,7 @@ export interface ProjectileState {
 
 export interface HazardState {
   id: string;
-  kind: 'meteor' | 'lava_geyser' | 'banana_peel';
+  kind: 'meteor' | 'lava_geyser' | 'banana_peel' | 'mythic_orb';
   x: number;
   y: number;
   vx: number;
