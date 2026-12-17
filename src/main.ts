@@ -59,10 +59,27 @@ function spawnFloatingWord(x: number, y: number, z: number, text: string, color 
   window.setTimeout(() => el.remove(), 860);
 }
 
+const superBannerEl = $('super-banner');
+let superBannerTimer: number | undefined;
+function showSuperBanner(text: string, accentColor: string) {
+  superBannerEl.textContent = text;
+  superBannerEl.style.background = accentColor;
+  superBannerEl.classList.remove('hidden');
+  // Restart CSS animation
+  superBannerEl.style.animation = 'none';
+  void superBannerEl.offsetWidth;
+  superBannerEl.style.animation = '';
+  window.clearTimeout(superBannerTimer);
+  superBannerTimer = window.setTimeout(() => superBannerEl.classList.add('hidden'), 740);
+}
+
 const combat = new CombatEngine(audio, {
   onHit: (attacker, target, _dmg, heavy, word) => {
     const color = heavy ? '#fde047' : '#ffffff';
-    sceneMgr.spawnParticles(target.x, target.y + 1.0, target.z, color, heavy ? 16 : 8, heavy ? 9 : 6);
+    sceneMgr.spawnParticles(target.x, target.y + 1.0, target.z, color, heavy ? 22 : 10, heavy ? 11 : 7);
+    if (heavy) {
+      sceneMgr.spawnShockwave(target.x, target.y + 1.0, target.z, '#fde047', 2.8, 0);
+    }
     if (attacker.isLocal || target.isLocal) {
       sceneMgr.addTrauma(heavy ? 0.55 : 0.25);
       input.rumble(heavy ? 0.65 : 0.25, heavy ? 0.45 : 0.15, heavy ? 150 : 80);
@@ -84,11 +101,12 @@ const combat = new CombatEngine(audio, {
   },
   onSpecial: (fighter) => {
     const def = getCharacter(fighter.characterId);
-    sceneMgr.spawnParticles(fighter.x, fighter.y + 1.1, fighter.z, def.accentColor, 18, 9);
-    spawnFloatingWord(fighter.x, fighter.y + 0.4, fighter.z, `¡${def.specialName.toUpperCase()}!`, def.accentColor);
+    sceneMgr.spawnSpecialBurst(fighter);
+    spawnFloatingWord(fighter.x, fighter.y + 0.5, fighter.z, `¡${def.specialName.toUpperCase()}!`, def.accentColor);
     if (fighter.isLocal) {
-      sceneMgr.addTrauma(0.35);
-      input.rumble(0.5, 0.35, 160);
+      showSuperBanner(`${def.emoji} ${fighter.name}: ¡${def.specialName.toUpperCase()}!`, def.accentColor);
+      sceneMgr.addTrauma(0.5);
+      input.rumble(0.65, 0.45, 190);
     }
     if (matchType === 'online' && (fighter.isLocal || (fighter.isBot && net.isHost()))) {
       net.sendCombatEvent({ kind: 'special', fighterId: fighter.id });

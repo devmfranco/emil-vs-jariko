@@ -13,6 +13,14 @@ interface Particle3D {
   gravity: number;
 }
 
+interface Shockwave3D {
+  mesh: THREE.Mesh;
+  life: number;
+  maxLife: number;
+  maxScale: number;
+  spin: number;
+}
+
 export class SceneManager {
   public renderer: THREE.WebGLRenderer;
   public scene: THREE.Scene;
@@ -23,6 +31,7 @@ export class SceneManager {
   private projMeshes = new Map<string, THREE.Object3D>();
   private hazardMeshes = new Map<string, THREE.Object3D>();
   private particles: Particle3D[] = [];
+  private shockwaves: Shockwave3D[] = [];
   private palms: THREE.Object3D[] = [];
   private lavaMesh: THREE.Mesh | null = null;
   private sunLight: THREE.DirectionalLight;
@@ -514,6 +523,186 @@ export class SceneManager {
     }
   }
 
+  /** Spawns an expanding glowing 3D MUGEN/Smash shockwave ring */
+  public spawnShockwave(x: number, y: number, z: number, colorHex: string, maxScale = 3.2, tiltX = 0) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.65, 0.14, 10, 24),
+      new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.92
+      })
+    );
+    ring.position.set(x, y, z);
+    ring.rotation.x = tiltX;
+    this.scene.add(ring);
+    this.shockwaves.push({
+      mesh: ring,
+      life: 0.34,
+      maxLife: 0.34,
+      maxScale,
+      spin: (Math.random() - 0.5) * 8
+    });
+  }
+
+  /** Dramatic character-specific 3D Special burst VFX right when Special fires! */
+  public spawnSpecialBurst(f: FighterState) {
+    const x = f.x;
+    const y = f.y + 1.0;
+    const z = f.z;
+    const dir = f.facing;
+    switch (f.characterId) {
+      case 'emil':
+        this.spawnShockwave(x, y, z, '#4ade80', 3.4, 0);
+        this.spawnShockwave(x, y, z, '#fde047', 2.4, Math.PI / 2);
+        this.spawnParticles(x, y, z, '#4ade80', 22, 10);
+        break;
+      case 'jariko':
+        // Swirling cyan wind cyclone!
+        this.spawnShockwave(x, y - 0.4, z, '#38bdf8', 3.6, Math.PI / 2);
+        this.spawnShockwave(x, y + 0.3, z, '#fb923c', 2.8, Math.PI / 2);
+        this.spawnParticles(x, y, z, '#fb923c', 24, 11);
+        break;
+      case 'chichi':
+        // Stacked fire tornado rings around Chichi!
+        this.spawnShockwave(x, y - 0.5, z, '#ef4444', 4.2, Math.PI / 2);
+        this.spawnShockwave(x, y + 0.2, z, '#facc15', 3.6, Math.PI / 2);
+        this.spawnShockwave(x, y + 0.9, z, '#f97316', 2.8, Math.PI / 2);
+        this.spawnParticles(x, y, z, '#f97316', 28, 12);
+        break;
+      case 'melo':
+        // Golden bull-rush shock cone!
+        this.spawnShockwave(x + dir * 0.8, y, z, '#facc15', 3.8, 0);
+        this.spawnShockwave(x, y, z, '#f97316', 2.8, 0);
+        this.spawnParticles(x - dir * 0.5, y - 0.5, z, '#fde047', 26, 11);
+        break;
+      case 'boby':
+        this.spawnShockwave(x + dir * 0.7, y, z, '#38bdf8', 3.2, 0);
+        this.spawnParticles(x + dir * 0.5, y, z, '#f8fafc', 20, 10);
+        break;
+      case 'rana':
+        this.spawnShockwave(x + dir * 0.9, y, z, '#f472b6', 3.2, 0);
+        this.spawnShockwave(x, y, z, '#a855f7', 2.4, Math.PI / 2);
+        this.spawnParticles(x + dir * 0.7, y, z, '#f472b6', 22, 10);
+        break;
+      case 'lola':
+        // Ground-slam seismic rings!
+        this.spawnShockwave(x, 0.15, z, '#10b981', 5.0, Math.PI / 2);
+        this.spawnShockwave(x, 0.35, z, '#a3e635', 3.8, Math.PI / 2);
+        this.spawnParticles(x, 0.3, z, '#10b981', 28, 13);
+        break;
+      case 'michi':
+        // Electric purple/gold lightning dash burst!
+        this.spawnShockwave(x, y, z, '#c084fc', 3.8, 0);
+        this.spawnShockwave(x + dir * 1.2, y, z, '#facc15', 3.2, 0);
+        this.spawnParticles(x, y, z, '#c084fc', 26, 13);
+        this.spawnParticles(x, y, z, '#facc15', 14, 14);
+        break;
+    }
+  }
+
+  private buildProjectileVFX(p: ProjectileState): THREE.Object3D {
+    const g = new THREE.Group();
+    const glow = (hex: string | number, opacity = 0.95) =>
+      new THREE.MeshBasicMaterial({ color: hex, transparent: opacity < 1, opacity });
+    const shiny = (hex: string | number, emHex: string | number, emInt = 0.85) =>
+      new THREE.MeshStandardMaterial({ color: hex, emissive: emHex, emissiveIntensity: emInt, roughness: 0.2 });
+
+    if (p.characterId === 'emil' || p.kind === 'cheese') {
+      // Giant glowing radioactive cheese wedge + orbiting toxic rings!
+      const wedge = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.05, 3), shiny('#fde047', '#eab308', 0.7));
+      wedge.rotation.z = -Math.PI / 2;
+      g.add(wedge);
+      const aura = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.1, 8, 18), glow('#4ade80', 0.85));
+      aura.name = 'spinRing';
+      g.add(aura);
+      const aura2 = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.08, 8, 16), glow('#a3e635', 0.75));
+      aura2.rotation.x = Math.PI / 2;
+      aura2.name = 'spinRing2';
+      g.add(aura2);
+    } else if (p.characterId === 'jariko' || p.kind === 'feather') {
+      // Blazing razor feather + energy trail streak!
+      const blade = new THREE.Mesh(new THREE.OctahedronGeometry(0.52, 0), shiny('#fb923c', '#f97316', 1.2));
+      blade.scale.set(2.1, 0.55, 0.55);
+      g.add(blade);
+      const trail = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.8, 8), glow('#fde047', 0.7));
+      trail.rotation.z = p.vx >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      trail.position.x = p.vx >= 0 ? -0.9 : 0.9;
+      g.add(trail);
+    } else if (p.characterId === 'chichi') {
+      // Fire Tornado Vortex column!
+      const colors = ['#ef4444', '#f97316', '#facc15'];
+      colors.forEach((col, i) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.65 + i * 0.32, 0.14, 8, 18), glow(col, 0.85));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = (i - 1) * 0.55;
+        ring.name = i === 0 ? 'spinRing' : 'spinRing2';
+        g.add(ring);
+      });
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.0, 10), glow('#f97316', 0.55));
+      core.rotation.x = Math.PI;
+      g.add(core);
+    } else if (p.characterId === 'melo') {
+      // Golden Bull-Rush Energy Drill Cone!
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.05, 2.3, 12), glow('#facc15', 0.78));
+      cone.rotation.z = p.vx >= 0 ? -Math.PI / 2 : Math.PI / 2;
+      g.add(cone);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.14, 8, 18), glow('#f97316', 0.9));
+      ring.rotation.y = Math.PI / 2;
+      ring.name = 'spinRing';
+      g.add(ring);
+    } else if (p.characterId === 'boby' || p.kind === 'bone') {
+      // Giant Spinning Plasma Boomerang Bone!
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.3, 10), shiny('#ffffff', '#38bdf8', 0.9));
+      shaft.rotation.z = Math.PI / 2;
+      g.add(shaft);
+      for (const sx of [-0.65, 0.65]) {
+        for (const sy of [-0.2, 0.2]) {
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), shiny('#ffffff', '#38bdf8', 0.9));
+          knob.position.set(sx, sy, 0);
+          g.add(knob);
+        }
+      }
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.1, 8, 20), glow('#38bdf8', 0.8));
+      halo.name = 'spinRing';
+      g.add(halo);
+    } else if (p.characterId === 'rana' || p.kind === 'tongue') {
+      // Glowing Stretched Pink Frog Tongue Beam + Sticky Tip!
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.6, 10), shiny('#f472b6', '#ec4899', 1.1));
+      beam.rotation.z = Math.PI / 2;
+      beam.position.x = p.vx >= 0 ? -1.1 : 1.1;
+      g.add(beam);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12), shiny('#f472b6', '#f472b6', 1.2));
+      g.add(tip);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.1, 8, 16), glow('#c084fc', 0.85));
+      ring.rotation.y = Math.PI / 2;
+      g.add(ring);
+    } else if (p.characterId === 'lola') {
+      // Erupting Emerald Seismic Ground Spikes + Wave!
+      for (let i = -1; i <= 1; i++) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.8 - Math.abs(i) * 0.4, 6), shiny('#10b981', '#34d399', 1.1));
+        spike.position.set(i * 0.55, 0.1, 0);
+        g.add(spike);
+      }
+      const wave = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.14, 8, 18), glow('#a3e635', 0.85));
+      wave.rotation.x = Math.PI / 2;
+      wave.position.y = -0.5;
+      g.add(wave);
+    } else {
+      // Michi: Triple Neon Purple & Electric Gold Claw Slash Wave!
+      for (let i = -1; i <= 1; i++) {
+        const arc = new THREE.Mesh(
+          new THREE.TorusGeometry(1.05, 0.13, 8, 18, Math.PI * 0.85),
+          glow(i === 0 ? '#facc15' : '#c084fc', 0.95)
+        );
+        arc.position.set(i * 0.22, i * 0.28, 0);
+        arc.rotation.z = p.vx >= 0 ? -Math.PI * 0.42 : Math.PI * 0.58;
+        g.add(arc);
+      }
+    }
+    return g;
+  }
+
   public syncProjectiles(projectiles: ProjectileState[], dt: number) {
     const activeIds = new Set(projectiles.map((p) => p.id));
     for (const [id, mesh] of this.projMeshes.entries()) {
@@ -524,28 +713,27 @@ export class SceneManager {
     }
 
     for (const p of projectiles) {
-      let mesh = this.projMeshes.get(p.id);
-      if (!mesh) {
-        const mat = new THREE.MeshStandardMaterial({
-          color: p.color,
-          emissive: p.color,
-          emissiveIntensity: 0.45,
-          roughness: 0.3
-        });
-        let geo: THREE.BufferGeometry;
-        if (p.kind === 'cheese') geo = new THREE.ConeGeometry(0.48, 0.72, 3);
-        else if (p.kind === 'feather') geo = new THREE.OctahedronGeometry(0.32, 0);
-        else if (p.kind === 'bone') geo = new THREE.CylinderGeometry(0.14, 0.14, 0.9, 8);
-        else if (p.kind === 'shockwave') geo = new THREE.TorusGeometry(0.65, 0.16, 8, 16);
-        else geo = new THREE.SphereGeometry(p.radius * 0.75, 10, 10);
-
-        mesh = new THREE.Mesh(geo, mat);
-        this.scene.add(mesh);
-        this.projMeshes.set(p.id, mesh);
+      let obj = this.projMeshes.get(p.id);
+      if (!obj) {
+        obj = this.buildProjectileVFX(p);
+        this.scene.add(obj);
+        this.projMeshes.set(p.id, obj);
       }
-      mesh.position.set(p.x, p.y, p.z);
-      mesh.rotation.z += dt * 10;
-      mesh.rotation.y += dt * 6;
+      obj.position.set(p.x, p.y, p.z);
+
+      // Continuous MUGEN energy trail particles!
+      if (Math.random() < 0.72) {
+        this.spawnParticles(p.x, p.y, p.z, p.color, 2, 3.5);
+      }
+
+      if (p.characterId === 'boby' || p.characterId === 'emil') {
+        obj.rotation.z += dt * 14;
+      } else if (p.characterId === 'chichi') {
+        obj.rotation.y += dt * 18;
+      } else {
+        const r1 = obj.getObjectByName('spinRing');
+        if (r1) r1.rotation.z += dt * 14;
+      }
     }
   }
 
@@ -634,6 +822,8 @@ export class SceneManager {
     this.hazardMeshes.clear();
     for (const pt of this.particles) this.scene.remove(pt.mesh);
     this.particles = [];
+    for (const sw of this.shockwaves) this.scene.remove(sw.mesh);
+    this.shockwaves = [];
   }
 
   public updateAndRender(fighters: FighterState[], dt: number, realDt: number) {
@@ -666,6 +856,22 @@ export class SceneManager {
       pt.mesh.rotation.y += dt * 6;
       const sc = Math.max(0.05, pt.life / pt.maxLife);
       pt.mesh.scale.setScalar(sc);
+    }
+
+    // Update expanding MUGEN 3D shockwave rings
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.life -= realDt;
+      if (sw.life <= 0) {
+        this.scene.remove(sw.mesh);
+        this.shockwaves.splice(i, 1);
+        continue;
+      }
+      const prog = 1 - sw.life / sw.maxLife;
+      const scale = 0.4 + prog * sw.maxScale;
+      sw.mesh.scale.setScalar(scale);
+      sw.mesh.rotation.z += sw.spin * realDt;
+      (sw.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - prog) * 0.9);
     }
 
     // Dynamic multiplayer camera framing all living fighters

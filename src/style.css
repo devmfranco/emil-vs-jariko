@@ -301,6 +301,31 @@ html, body {
   pointer-events: none;
 }
 
+/* MUGEN / Fighting-Game Special Cut-in Slash Banner */
+.super-banner {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%) skewX(-12deg);
+  z-index: 22;
+  background: var(--crimson);
+  color: var(--mango);
+  border: 4px solid var(--ink);
+  padding: 6px 28px;
+  font-size: clamp(24px, 5vw, 44px);
+  white-space: nowrap;
+  box-shadow: 6px 6px 0 var(--ink);
+  pointer-events: none;
+  animation: superSlash 0.72s ease-out forwards;
+}
+
+@keyframes superSlash {
+  0% { opacity: 0; transform: translateX(-85%) skewX(-14deg) scale(1.25); }
+  18% { opacity: 1; transform: translateX(-50%) skewX(-12deg) scale(1.06); }
+  78% { opacity: 1; transform: translateX(-50%) skewX(-12deg) scale(1.0); }
+  100% { opacity: 0; transform: translateX(-18%) skewX(-10deg) scale(0.95); }
+}
+
 /* =========================================================================
    TITLE SCREEN — DOMINICAN BOXING POSTER / ARCADE FIGHTER SELECT
    Let the live 3D stage breathe at the top & edges!
