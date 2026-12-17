@@ -156,6 +156,9 @@ export class CombatEngine {
         shieldHp: 100,
         blockHoldTime: 0,
         specialCooldown: 0,
+        weaponCharge: 0,
+        weaponSwingTimer: 0,
+        weaponDidHit: false,
         beastTimer: 0,
         flipAngle: 0,
         anim: 'Idle',
@@ -339,7 +342,57 @@ export class CombatEngine {
       f.shieldHp = Math.min(100, f.shieldHp + dt * 18);
     }
 
-    if (f.hurtTimer <= 0 && f.dashTimer <= 0 && !f.blocking) {
+    // Charged Dominican Weapon Smash (Hold R / RB / E to charge, release or max to SMASH!)
+    if (f.hurtTimer <= 0 && !f.blocking && f.weaponSwingTimer <= 0) {
+      if (inp.weapon && f.atkCooldown <= 0) {
+        f.weaponCharge = Math.min(1.1, f.weaponCharge + dt);
+        f.vx *= Math.pow(0.7, dt * 60);
+        if (Math.abs(inp.moveX) > 0.25) f.facing = inp.moveX > 0 ? 1 : -1;
+        // Auto-unleash at full 1.1s charge!
+        if (f.weaponCharge >= 1.1) {
+          f.weaponSwingTimer = 0.34;
+          f.weaponDidHit = false;
+          f.atkCooldown = 0.55;
+          f.vx = f.facing * 5.5;
+          this.audio.swing(f.x);
+        }
+      } else if (f.weaponCharge > 0) {
+        // Released early -> unleash proportional weapon smash!
+        f.weaponSwingTimer = 0.34;
+        f.weaponDidHit = false;
+        f.atkCooldown = 0.5;
+        f.vx = f.facing * 4.5;
+        this.audio.swing(f.x);
+      }
+    } else if (f.hurtTimer > 0) {
+      f.weaponCharge = 0;
+      f.weaponSwingTimer = 0;
+    }
+
+    if (f.weaponSwingTimer > 0) {
+      f.weaponSwingTimer = Math.max(0, f.weaponSwingTimer - dt);
+      if (!f.weaponDidHit && f.weaponSwingTimer < 0.24 && f.weaponSwingTimer > 0.06) {
+        const contactX = f.x + f.facing * 1.15;
+        for (const other of this.fighters) {
+          if (other.id === f.id || !other.alive || other.invulnTimer > 0) continue;
+          if (m.hasTeams && other.team === f.team) continue;
+          if (Math.abs(other.x - contactX) < 1.15 && Math.abs(other.y - f.y) < 1.45) {
+            f.weaponDidHit = true;
+            const chargeRatio = Math.min(1, f.weaponCharge / 1.1);
+            const dmg = Math.round(16 + chargeRatio * 18); // 16 to 34 damage!
+            this.applyHit(f, other, dmg, true, def.weaponCallout);
+            other.vx *= 1.25 + chargeRatio * 0.35;
+            other.vy = Math.max(other.vy, 9.5 + chargeRatio * 5.0);
+            break;
+          }
+        }
+      }
+      if (f.weaponSwingTimer <= 0) {
+        f.weaponCharge = 0;
+      }
+    }
+
+    if (f.hurtTimer <= 0 && f.dashTimer <= 0 && !f.blocking && f.weaponCharge <= 0 && f.weaponSwingTimer <= 0) {
       if (Math.abs(inp.moveX) > 0.12) {
         if (m.hasWheelchairs) {
           // Slippery wheelchair momentum!
@@ -943,7 +996,7 @@ export class CombatEngine {
     if (!mem) {
       mem = {
         timer: 0,
-        input: { moveX: 0, jump: false, jumpPressed: false, block: false, attackFast: false, attackHeavy: false, special: false, dash: false, grab: false, taunt: false }
+        input: { moveX: 0, jump: false, jumpPressed: false, block: false, attackFast: false, attackHeavy: false, special: false, weapon: false, dash: false, grab: false, taunt: false }
       };
       this.aiMemory.set(bot.id, mem);
     }

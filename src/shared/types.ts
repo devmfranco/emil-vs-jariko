@@ -25,6 +25,7 @@ export type ActionName =
   | 'attackFast'
   | 'attackHeavy'
   | 'special'
+  | 'weapon'
   | 'grab'
   | 'taunt';
 
@@ -54,6 +55,8 @@ export interface CharacterDef {
   specialDesc: string;
   beastName: string;
   beastColor: string;
+  weaponName: string;
+  weaponCallout: string;
   winPhrases: string[];
   stats: {
     hp: number;
@@ -98,8 +101,9 @@ export interface FighterInput {
   attackFast: boolean;
   attackHeavy: boolean;
   special: boolean;
-  dash: boolean; // Triggered by double-tapping left or right!
-  grab: boolean; // Triggered by R / RB / Shift -> grabs & throws rival!
+  weapon: boolean; // Hold R / RB / E to charge Dominican weapon smash!
+  dash: boolean;
+  grab: boolean;
   taunt: boolean;
 }
 
@@ -151,6 +155,9 @@ export interface FighterState {
   shieldHp: number; // 0..100
   blockHoldTime: number;
   specialCooldown: number;
+  weaponCharge: number;     // 0..1.1s while holding R/RB
+  weaponSwingTimer: number; // >0 during heavy Dominican weapon swing
+  weaponDidHit: boolean;
   beastTimer: number; // >0 when evolved into Mythological Beast!
   flipAngle: number;  // 360° flip on double-jump or spin specials
 

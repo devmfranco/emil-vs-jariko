@@ -208,6 +208,8 @@ const net = new NetworkClient({
     f.blocking = !!st.blocking;
     f.shieldHp = st.shieldHp ?? f.shieldHp;
     f.ragdollSpin = st.ragdollSpin ?? f.ragdollSpin;
+    f.weaponCharge = st.weaponCharge ?? 0;
+    f.weaponSwingTimer = st.weaponSwingTimer ?? 0;
   },
   onCombatEvent: (ev) => {
     if (ev.kind === 'hit') {
@@ -297,7 +299,7 @@ function renderCharacterGrid(containerId: string, activeId: CharacterId, onPick:
 function updateSelectedCharDesc() {
   const c = getCharacter(selectedChar);
   $('selected-char-desc').innerHTML =
-    `<b>${c.name} (${c.alias})</b> — ${c.tagline} <b>Especial: ${c.specialName}</b> (${c.specialDesc})`;
+    `<b>${c.name} (${c.alias})</b> — ${c.tagline} <b>Especial:</b> ${c.specialName} · <b>Arma (R):</b> ${c.weaponName}`;
 }
 
 function renderModeGrid() {
@@ -419,6 +421,7 @@ const ACTION_LABELS: Record<ActionName, string> = {
   attackFast: 'Golpe rápido',
   attackHeavy: 'Golpe fuerte / Patada',
   special: 'Poder especial (único)',
+  weapon: 'Objeto dominicano cargado (R / RB)',
   grab: 'Agarrar y lanzar (LB / Shift)',
   taunt: 'Burla / Bocina (RT / T)'
 };
@@ -748,6 +751,7 @@ function syncTouchButtons() {
   input.setTouchButton('attackFast', active.has('attackFast'));
   input.setTouchButton('attackHeavy', active.has('attackHeavy'));
   input.setTouchButton('special', active.has('special'));
+  input.setTouchButton('weapon', active.has('weapon'));
   input.setTouchButton('grab', active.has('grab'));
 
   document.querySelectorAll<HTMLElement>('.t-btn').forEach((btn) => {
@@ -1076,7 +1080,9 @@ sceneMgr.renderer.setAnimationLoop((now) => {
           sp: me.sp,
           blocking: me.blocking,
           shieldHp: me.shieldHp,
-          ragdollSpin: me.ragdollSpin
+          ragdollSpin: me.ragdollSpin,
+          weaponCharge: me.weaponCharge,
+          weaponSwingTimer: me.weaponSwingTimer
         });
       }
     }

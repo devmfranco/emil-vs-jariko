@@ -26,6 +26,8 @@ export interface FighterVisualInstance {
   shieldMesh: THREE.Mesh;
   auraMesh: THREE.Mesh;
   slashMesh: THREE.Mesh;
+  weaponPropNormal: THREE.Group;
+  weaponPropBeast: THREE.Group;
   flashMeshes: THREE.Mesh[];
   originalEmissive: Map<THREE.Material, THREE.Color>;
 }
@@ -207,6 +209,110 @@ export class ModelManager {
     auraMesh.visible = false;
     root.add(auraMesh);
 
+    // Build unique 3D Dominican weapon prop attached RIGHT IN THE RIGHT HAND (Joint_ArmR)!
+    const buildDominicanProp = (): THREE.Group => {
+      const g = new THREE.Group();
+      // Position at the fist end of Joint_ArmR
+      g.position.set(0.45, -0.04, 0.08);
+      const m = (hex: number, rough = 0.4, metal = 0.05) =>
+        new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal });
+
+      switch (charId) {
+        case 'emil': {
+          // 🩴 La Chancleta de Mamá (blue sole + red strap!)
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.78, 0.09), m(0x2563eb));
+          sole.position.y = 0.35;
+          g.add(sole);
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 12, Math.PI), m(0xdc2626));
+          strap.position.set(0, 0.46, 0.04);
+          g.add(strap);
+          break;
+        }
+        case 'jariko': {
+          // 🧹 La Escoba de Patio (wooden handle + red broom head!)
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.45, 8), m(0xb45309));
+          pole.position.y = 0.65;
+          g.add(pole);
+          const brush = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.14), m(0xdc2626));
+          brush.position.y = 1.38;
+          g.add(brush);
+          break;
+        }
+        case 'chichi': {
+          // 🍌 Plátano Verde Gigante!
+          const platano = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.78, 8, 12), m(0x65a30d));
+          platano.position.y = 0.48;
+          platano.rotation.z = -0.22;
+          g.add(platano);
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 8), m(0x365314));
+          tip.position.set(0.11, 0.94, 0);
+          g.add(tip);
+          break;
+        }
+        case 'melo': {
+          // 🪵 El Pilón de Madera Dominicano!
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.16, 0.62, 12), m(0x92400e));
+          cup.position.y = 0.48;
+          g.add(cup);
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.18, 12), m(0x78350f));
+          base.position.y = 0.12;
+          g.add(base);
+          break;
+        }
+        case 'boby': {
+          // 💧 El Botellón de Agua Azul!
+          const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.74, 12), m(0x38bdf8, 0.15));
+          jug.position.y = 0.48;
+          g.add(jug);
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.18, 10), m(0x0284c7, 0.2));
+          neck.position.y = 0.92;
+          g.add(neck);
+          break;
+        }
+        case 'rana': {
+          // ⚾ Bate de Pelota (Béisbol RD)!
+          const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.045, 1.32, 10), m(0xd97706));
+          bat.position.y = 0.62;
+          g.add(bat);
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.34, 8), m(0x111111));
+          grip.position.y = 0.14;
+          g.add(grip);
+          break;
+        }
+        case 'lola': {
+          // 🍳 El Caldero de Arroz Metálico!
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.32, 0.42, 14), m(0xcbd5e1, 0.25, 0.8));
+          pot.position.y = 0.42;
+          g.add(pot);
+          const lid = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), m(0xe2e8f0, 0.2, 0.85));
+          lid.position.y = 0.62;
+          g.add(lid);
+          break;
+        }
+        case 'michi': {
+          // 🍾 La Botella de Fría Verde!
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.56, 10), m(0x15803d, 0.12));
+          body.position.y = 0.36;
+          g.add(body);
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.38, 10), m(0x166534, 0.12));
+          neck.position.y = 0.82;
+          g.add(neck);
+          const label = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.156, 0.18, 10), m(0xfacc15));
+          label.position.y = 0.38;
+          g.add(label);
+          break;
+        }
+      }
+      g.visible = false;
+      return g;
+    };
+
+    const weaponPropNormal = buildDominicanProp();
+    (joints.armR || modelGroup).add(weaponPropNormal);
+    const weaponPropBeast = buildDominicanProp();
+    weaponPropBeast.scale.setScalar(1.3);
+    (beastJoints.armR || modelGroup).add(weaponPropBeast);
+
     return {
       root,
       modelGroup,
@@ -219,6 +325,8 @@ export class ModelManager {
       shieldMesh,
       auraMesh,
       slashMesh,
+      weaponPropNormal,
+      weaponPropBeast,
       flashMeshes,
       originalEmissive
     };
@@ -263,11 +371,38 @@ export class ModelManager {
     // Show melee slash arc during active punch/kick!
     inst.slashMesh.visible = false;
 
+    // Show unique Dominican weapon prop in hand when charging or swinging R!
+    const hasWeaponOut = f.alive && (f.weaponCharge > 0 || f.weaponSwingTimer > 0);
+    inst.weaponPropNormal.visible = hasWeaponOut && !isBeast;
+    inst.weaponPropBeast.visible = hasWeaponOut && isBeast;
+
     if (f.anim === 'KO') {
       torsoZ = 1.45;
       rootY = -0.35;
       armLZ = 0.8; armRZ = -0.8;
       legLZ = 0.3; legRZ = -0.3;
+    } else if (f.weaponCharge > 0) {
+      // CHARGING DOMINICAN WEAPON SMASH! Pull arm WAY back & tremble with power!
+      const pct = Math.min(1, f.weaponCharge / 1.1);
+      const shake = Math.sin(t * 48) * 0.08 * pct;
+      rootY = -0.18 * pct;
+      torsoZ = 0.35 * pct + shake;
+      torsoY = -1.15 * pct;
+      headZ = -0.15;
+      armRZ = 2.15 + shake;
+      armRY = -0.5;
+      armLZ = 0.7;
+      legLZ = 0.4; legRZ = -0.4;
+    } else if (f.weaponSwingTimer > 0) {
+      // MASSIVE FORWARD HOME-RUN SWING WITH DOMINICAN WEAPON!
+      const prog = Math.min(1, Math.max(0, 1 - f.weaponSwingTimer / 0.34));
+      const whip = Math.sin(prog * Math.PI);
+      torsoZ = -0.58 * whip;
+      torsoY = -1.1 + prog * 2.5;
+      armRZ = 2.15 - prog * 3.2;
+      armRY = 0.65 * whip;
+      armLZ = -0.9 * whip;
+      legLZ = -0.6 * whip; legRZ = 0.75 * whip;
     } else if (f.anim === 'Hurt') {
       torsoZ = 0.55;
       headZ = 0.45;

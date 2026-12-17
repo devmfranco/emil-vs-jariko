@@ -8,7 +8,7 @@ export interface ControlBindings {
   deadzone: number;
 }
 
-const STORAGE_KEY = 'emil_vs_jariko_bindings_v3';
+const STORAGE_KEY = 'emil_vs_jariko_bindings_v4';
 
 export const DEFAULT_BINDINGS: ControlBindings = {
   keyboard: {
@@ -19,6 +19,7 @@ export const DEFAULT_BINDINGS: ControlBindings = {
     attackFast: 'KeyF',
     attackHeavy: 'KeyG',
     special: 'KeyH',
+    weapon: 'KeyR',
     grab: 'ShiftLeft',
     taunt: 'KeyT'
   },
@@ -33,6 +34,7 @@ export const DEFAULT_BINDINGS: ControlBindings = {
     attackFast: 2,  // X / Square / Y
     attackHeavy: 1, // B / Circle / A
     special: 3,     // Y / Triangle / X
+    weapon: 5,      // RB / R1 / R -> Dominican Charged Weapon Smash!
     grab: 4,        // LB / L1 / L -> Grab & Throw!
     taunt: 7        // RT / R2 / ZR -> Burla!
   },
@@ -101,6 +103,7 @@ export class InputManager {
     attackFast: false,
     attackHeavy: false,
     special: false,
+    weapon: false,
     grab: false,
     taunt: false
   };
@@ -108,7 +111,7 @@ export class InputManager {
   private prevActionState: Record<ActionName, boolean> = {
     moveLeft: false, moveRight: false, jump: false, block: false,
     attackFast: false, attackHeavy: false, special: false,
-    grab: false, taunt: false
+    weapon: false, grab: false, taunt: false
   };
 
   // Double-tap direction detector for Flash / Dash!
@@ -259,7 +262,7 @@ export class InputManager {
     }
   }
 
-  public setTouchButton(btn: 'jump' | 'block' | 'attackFast' | 'attackHeavy' | 'special' | 'grab' | 'taunt', pressed: boolean) {
+  public setTouchButton(btn: 'jump' | 'block' | 'attackFast' | 'attackHeavy' | 'special' | 'weapon' | 'grab' | 'taunt', pressed: boolean) {
     this.touchState[btn] = pressed;
     if (pressed && this.activeDevice !== 'touch') {
       this.activeDevice = 'touch';
@@ -350,6 +353,7 @@ export class InputManager {
       attackFast: this.keys.has(kb.attackFast) || isPadBtn(gp.attackFast) || this.touchState.attackFast,
       attackHeavy: this.keys.has(kb.attackHeavy) || isPadBtn(gp.attackHeavy) || this.touchState.attackHeavy,
       special: this.keys.has(kb.special) || isPadBtn(gp.special) || this.touchState.special,
+      weapon: this.keys.has(kb.weapon) || this.keys.has('KeyE') || isPadBtn(gp.weapon) || this.touchState.weapon,
       grab: this.keys.has(kb.grab) || isPadBtn(gp.grab) || this.touchState.grab,
       taunt: this.keys.has(kb.taunt) || isPadBtn(gp.taunt) || this.touchState.taunt
     };
@@ -393,6 +397,7 @@ export class InputManager {
       attackFast: raw.attackFast || this.hasBuffered('attackFast'),
       attackHeavy: raw.attackHeavy || this.hasBuffered('attackHeavy'),
       special: raw.special || this.hasBuffered('special'),
+      weapon: raw.weapon,
       dash: doubleTapDash,
       grab: raw.grab || this.hasBuffered('grab'),
       taunt: raw.taunt || this.hasBuffered('taunt')
@@ -423,6 +428,7 @@ export class InputManager {
       attackFast: this.keys.has('KeyJ'),
       attackHeavy: this.keys.has('KeyK'),
       special: this.keys.has('KeyL'),
+      weapon: this.keys.has('KeyO'),
       dash: false,
       grab: this.keys.has('KeyU'),
       taunt: this.keys.has('KeyI')
