@@ -493,7 +493,7 @@ function showScreen(screen: 'title' | 'lobby' | 'playing' | 'victory') {
   // Auto-enter true fullscreen + landscape lock on mobile when starting a match!
   if (screen === 'playing' && isTouchDevice && !document.fullscreenElement) {
     document.documentElement.requestFullscreen?.().then(() => {
-      const orient = screen.orientation as unknown as { lock?: (mode: string) => Promise<void> };
+      const orient = window.screen.orientation as unknown as { lock?: (mode: string) => Promise<void> };
       orient?.lock?.('landscape').catch(() => {});
     }).catch(() => {});
   }
