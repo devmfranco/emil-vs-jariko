@@ -419,7 +419,7 @@ const ACTION_LABELS: Record<ActionName, string> = {
   attackFast: 'Golpe rápido',
   attackHeavy: 'Golpe fuerte / Patada',
   special: 'Poder especial (único)',
-  grab: 'Agarrar y lanzar rival',
+  grab: 'Agarrar y lanzar (LB / Shift)',
   taunt: 'Burla / Bocina (RT / T)'
 };
 

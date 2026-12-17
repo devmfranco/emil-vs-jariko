@@ -8,7 +8,7 @@ export interface ControlBindings {
   deadzone: number;
 }
 
-const STORAGE_KEY = 'emil_vs_jariko_bindings_v2';
+const STORAGE_KEY = 'emil_vs_jariko_bindings_v3';
 
 export const DEFAULT_BINDINGS: ControlBindings = {
   keyboard: {
@@ -33,7 +33,7 @@ export const DEFAULT_BINDINGS: ControlBindings = {
     attackFast: 2,  // X / Square / Y
     attackHeavy: 1, // B / Circle / A
     special: 3,     // Y / Triangle / X
-    grab: 5,        // RB / R1 / R -> Grab & Throw!
+    grab: 4,        // LB / L1 / L -> Grab & Throw!
     taunt: 7        // RT / R2 / ZR -> Burla!
   },
   deadzone: 0.22

@@ -478,7 +478,22 @@ export class CombatEngine {
       if (f.hp <= 0) this.applyKO(f, null);
     }
 
-    // Active melee hit window
+    // Rising Jump / Double-Jump Upward Hit (hits rivals directly above you like Smash Up-Air/Rising Flip!)
+    if (!f.grounded && f.vy > 6.5 && f.hurtTimer <= 0) {
+      for (const other of this.fighters) {
+        if (other.id === f.id || !other.alive || other.invulnTimer > 0 || other.hurtTimer > 0) continue;
+        if (m.hasTeams && other.team === f.team) continue;
+        const dy = other.y - f.y;
+        if (Math.abs(other.x - f.x) < 1.5 && dy > 0.35 && dy < 2.35) {
+          const base = f.flipAngle !== 0 ? 11 : 7;
+          this.applyHit(f, other, base, f.flipAngle !== 0, '¡ARRIBA! ⬆️');
+          other.vy = Math.max(other.vy, 11.5);
+          break;
+        }
+      }
+    }
+
+    // Active melee hit window (supports horizontal + upward air-juggle hits!)
     if (f.atkTimer > 0) {
       f.atkTimer -= dt;
       const isHeavy = f.atkType === 'heavy';
@@ -489,10 +504,14 @@ export class CombatEngine {
         for (const other of this.fighters) {
           if (other.id === f.id || !other.alive || other.invulnTimer > 0) continue;
           if (m.hasTeams && other.team === f.team) continue;
-          if (Math.abs(other.x - hitX) < reach * 0.65 && Math.abs(other.y - f.y) < 1.55) {
+          const dy = other.y - f.y;
+          const hitFront = Math.abs(other.x - hitX) < reach * 0.65 && Math.abs(dy) < 1.65;
+          const hitAbove = Math.abs(other.x - f.x) < reach * 0.85 && dy >= 0.2 && dy < 2.65;
+          if (hitFront || hitAbove) {
             f.atkDidHit = true;
             const base = isHeavy ? def.stats.heavyDmg : def.stats.fastDmg;
-            this.applyHit(f, other, base, isHeavy);
+            this.applyHit(f, other, base, isHeavy, hitAbove && !hitFront ? '¡ARRIBA! ⬆️' : undefined);
+            if (hitAbove && !hitFront) other.vy = Math.max(other.vy, 12.5);
             break;
           }
         }
