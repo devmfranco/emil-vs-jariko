@@ -19,7 +19,7 @@ export const DEFAULT_BINDINGS: ControlBindings = {
     attackFast: 'KeyF',
     attackHeavy: 'KeyG',
     special: 'KeyH',
-    dash: 'ShiftLeft',
+    grab: 'ShiftLeft',
     taunt: 'KeyT'
   },
   // Standard W3C Gamepad mapping:
@@ -33,8 +33,8 @@ export const DEFAULT_BINDINGS: ControlBindings = {
     attackFast: 2,  // X / Square / Y
     attackHeavy: 1, // B / Circle / A
     special: 3,     // Y / Triangle / X
-    dash: 5,        // RB / R1 / R
-    taunt: 4        // LB / L1 / L
+    grab: 5,        // RB / R1 / R -> Grab & Throw!
+    taunt: 7        // RT / R2 / ZR -> Burla!
   },
   deadzone: 0.22
 };
@@ -101,15 +101,20 @@ export class InputManager {
     attackFast: false,
     attackHeavy: false,
     special: false,
-    dash: false,
+    grab: false,
     taunt: false
   };
 
   private prevActionState: Record<ActionName, boolean> = {
     moveLeft: false, moveRight: false, jump: false, block: false,
     attackFast: false, attackHeavy: false, special: false,
-    dash: false, taunt: false
+    grab: false, taunt: false
   };
+
+  // Double-tap direction detector for Flash / Dash!
+  private lastDirTapDir: -1 | 0 | 1 = 0;
+  private lastDirTapTime = -10;
+  private prevDirSign: -1 | 0 | 1 = 0;
 
   // Action buffer timestamps (seconds)
   private bufferWindow = 0.14;
@@ -254,7 +259,7 @@ export class InputManager {
     }
   }
 
-  public setTouchButton(btn: 'jump' | 'block' | 'attackFast' | 'attackHeavy' | 'special' | 'dash' | 'taunt', pressed: boolean) {
+  public setTouchButton(btn: 'jump' | 'block' | 'attackFast' | 'attackHeavy' | 'special' | 'grab' | 'taunt', pressed: boolean) {
     this.touchState[btn] = pressed;
     if (pressed && this.activeDevice !== 'touch') {
       this.activeDevice = 'touch';
@@ -345,9 +350,23 @@ export class InputManager {
       attackFast: this.keys.has(kb.attackFast) || isPadBtn(gp.attackFast) || this.touchState.attackFast,
       attackHeavy: this.keys.has(kb.attackHeavy) || isPadBtn(gp.attackHeavy) || this.touchState.attackHeavy,
       special: this.keys.has(kb.special) || isPadBtn(gp.special) || this.touchState.special,
-      dash: this.keys.has(kb.dash) || isPadBtn(gp.dash) || this.touchState.dash,
+      grab: this.keys.has(kb.grab) || isPadBtn(gp.grab) || this.touchState.grab,
       taunt: this.keys.has(kb.taunt) || isPadBtn(gp.taunt) || this.touchState.taunt
     };
+
+    // Double-tap direction (◀◀ or ▶▶ on stick/joystick/keyboard) -> FLASH / DASH!
+    const curDirSign: -1 | 0 | 1 = moveX > 0.45 ? 1 : moveX < -0.45 ? -1 : 0;
+    let doubleTapDash = false;
+    if (curDirSign !== 0 && this.prevDirSign === 0) {
+      if (curDirSign === this.lastDirTapDir && this.simTime - this.lastDirTapTime <= 0.30) {
+        doubleTapDash = true;
+        this.lastDirTapDir = 0;
+      } else {
+        this.lastDirTapDir = curDirSign;
+        this.lastDirTapTime = this.simTime;
+      }
+    }
+    this.prevDirSign = curDirSign;
 
     // Detect edges & feed action buffer
     const justPressed = (a: ActionName) => {
@@ -361,7 +380,7 @@ export class InputManager {
     justPressed('attackFast');
     justPressed('attackHeavy');
     justPressed('special');
-    justPressed('dash');
+    justPressed('grab');
     justPressed('taunt');
 
     this.prevActionState = { ...raw };
@@ -374,7 +393,8 @@ export class InputManager {
       attackFast: raw.attackFast || this.hasBuffered('attackFast'),
       attackHeavy: raw.attackHeavy || this.hasBuffered('attackHeavy'),
       special: raw.special || this.hasBuffered('special'),
-      dash: raw.dash || this.hasBuffered('dash'),
+      dash: doubleTapDash,
+      grab: raw.grab || this.hasBuffered('grab'),
       taunt: raw.taunt || this.hasBuffered('taunt')
     };
   }
@@ -403,7 +423,8 @@ export class InputManager {
       attackFast: this.keys.has('KeyJ'),
       attackHeavy: this.keys.has('KeyK'),
       special: this.keys.has('KeyL'),
-      dash: this.keys.has('KeyU'),
+      dash: false,
+      grab: this.keys.has('KeyU'),
       taunt: this.keys.has('KeyI')
     };
   }

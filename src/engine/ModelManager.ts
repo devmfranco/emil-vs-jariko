@@ -17,18 +17,29 @@ export interface FighterJoints {
 export interface FighterVisualInstance {
   root: THREE.Group;
   modelGroup: THREE.Group;
+  normalRoot: THREE.Object3D;
+  beastRoot: THREE.Object3D;
   joints: FighterJoints;
+  beastJoints: FighterJoints;
   baseY: Map<THREE.Object3D, number>;
   wheelchair: THREE.Object3D | null;
   shieldMesh: THREE.Mesh;
   auraMesh: THREE.Mesh;
   slashMesh: THREE.Mesh;
-  beastWings: THREE.Group;
-  beastHorns: THREE.Group;
-  beastAura: THREE.Mesh;
   flashMeshes: THREE.Mesh[];
   originalEmissive: Map<THREE.Material, THREE.Color>;
 }
+
+const CHAR_TO_BEAST_MODEL: Record<CharacterId, string> = {
+  emil: 'beast_wolf',
+  boby: 'beast_wolf',
+  jariko: 'beast_phoenix',
+  chichi: 'beast_phoenix',
+  melo: 'beast_minotaur',
+  rana: 'beast_dragon',
+  lola: 'beast_dragon',
+  michi: 'beast_dragon'
+};
 
 /**
  * Loads Blender-exported articulated .glb models and animates every joint
@@ -42,7 +53,8 @@ export class ModelManager {
 
   public async preloadAll(onProgress?: (loaded: number, total: number) => void): Promise<void> {
     const keys: string[] = [
-      'emil', 'jariko', 'chichi', 'melo', 'boby', 'rana', 'lola', 'michi', 'wheelchair'
+      'emil', 'jariko', 'chichi', 'melo', 'boby', 'rana', 'lola', 'michi', 'wheelchair',
+      'beast_wolf', 'beast_phoenix', 'beast_minotaur', 'beast_dragon'
     ];
     let done = 0;
     await Promise.all(
@@ -59,7 +71,7 @@ export class ModelManager {
     if (this.loadingPromises.has(key)) return this.loadingPromises.get(key)!;
 
     const p = this.loader
-      .loadAsync(`/models/${key}.glb?v=3`)
+      .loadAsync(`/models/${key}.glb?v=4`)
       .then((gltf) => {
         this.cache.set(key, gltf);
         return gltf;
@@ -81,21 +93,30 @@ export class ModelManager {
     const flashMeshes: THREE.Mesh[] = [];
     const originalEmissive = new Map<THREE.Material, THREE.Color>();
     const joints: FighterJoints = {};
+    const beastJoints: FighterJoints = {};
     const baseY = new Map<THREE.Object3D, number>();
     const def = getCharacter(charId);
 
-    const gltf = this.cache.get(charId);
-    if (gltf) {
+    const setupModelHierarchy = (gltf: GLTF | undefined, targetJoints: FighterJoints): THREE.Object3D => {
+      if (!gltf) {
+        const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.45 });
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 0.8, 6, 12), mat);
+        body.position.y = 0.8;
+        body.castShadow = true;
+        flashMeshes.push(body);
+        originalEmissive.set(mat, mat.emissive.clone());
+        return body;
+      }
       const cloned = gltf.scene.clone(true);
       cloned.traverse((node) => {
-        if (node.name === 'Joint_Root') joints.root = node;
-        else if (node.name === 'Joint_Torso') joints.torso = node;
-        else if (node.name === 'Joint_Head') joints.head = node;
-        else if (node.name === 'Joint_ArmL') joints.armL = node;
-        else if (node.name === 'Joint_ArmR') joints.armR = node;
-        else if (node.name === 'Joint_LegL') joints.legL = node;
-        else if (node.name === 'Joint_LegR') joints.legR = node;
-        else if (node.name === 'Joint_Tail') joints.tail = node;
+        if (node.name === 'Joint_Root') targetJoints.root = node;
+        else if (node.name === 'Joint_Torso') targetJoints.torso = node;
+        else if (node.name === 'Joint_Head') targetJoints.head = node;
+        else if (node.name === 'Joint_ArmL') targetJoints.armL = node;
+        else if (node.name === 'Joint_ArmR') targetJoints.armR = node;
+        else if (node.name === 'Joint_LegL') targetJoints.legL = node;
+        else if (node.name === 'Joint_LegR') targetJoints.legR = node;
+        else if (node.name === 'Joint_Tail') targetJoints.tail = node;
 
         if ((node as THREE.Mesh).isMesh) {
           const mesh = node as THREE.Mesh;
@@ -113,80 +134,21 @@ export class ModelManager {
           }
         }
       });
-      if (joints.root) baseY.set(joints.root, joints.root.position.y);
-      if (joints.torso) baseY.set(joints.torso, joints.torso.position.y);
-      modelGroup.add(cloned);
-    } else {
-      const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.45 });
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 0.8, 6, 12), mat);
-      body.position.y = 0.8;
-      body.castShadow = true;
-      modelGroup.add(body);
-      flashMeshes.push(body);
-      originalEmissive.set(mat, mat.emissive.clone());
-    }
+      if (targetJoints.root) baseY.set(targetJoints.root, targetJoints.root.position.y);
+      if (targetJoints.torso) baseY.set(targetJoints.torso, targetJoints.torso.position.y);
+      return cloned;
+    };
 
-    // 1. Mythological Beast 3D Wings (attached to Torso!)
-    const beastWings = new THREE.Group();
-    const wingMat = new THREE.MeshStandardMaterial({
-      color: def.beastColor,
-      emissive: def.beastColor,
-      emissiveIntensity: 0.9,
-      roughness: 0.2
-    });
-    for (const side of [-1, 1]) {
-      const wing = new THREE.Group();
-      wing.name = side === 1 ? 'WingL' : 'WingR';
-      wing.position.set(-0.26, 0.35, side * 0.24);
-      const mainBlade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.55, 5), wingMat);
-      mainBlade.rotation.z = 1.05;
-      mainBlade.rotation.x = side * 0.55;
-      mainBlade.position.set(-0.45, 0.35, side * 0.45);
-      wing.add(mainBlade);
-      const subBlade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.05, 5), wingMat);
-      subBlade.rotation.z = 1.45;
-      subBlade.rotation.x = side * 0.7;
-      subBlade.position.set(-0.35, 0.0, side * 0.38);
-      wing.add(subBlade);
-      beastWings.add(wing);
-    }
-    beastWings.visible = false;
-    (joints.torso || modelGroup).add(beastWings);
+    const normalRoot = setupModelHierarchy(this.cache.get(charId), joints);
+    modelGroup.add(normalRoot);
 
-    // 2. Mythological Beast Glowing Crown / Demon-Dragon Horns (attached to Head!)
-    const beastHorns = new THREE.Group();
-    const hornMat = new THREE.MeshStandardMaterial({
-      color: '#fde047',
-      emissive: def.beastColor,
-      emissiveIntensity: 1.1,
-      roughness: 0.15,
-      metalness: 0.5
-    });
-    for (const side of [-1, 1]) {
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.68, 8), hornMat);
-      horn.position.set(0.05, 0.45, side * 0.22);
-      horn.rotation.x = side * 0.45;
-      horn.rotation.z = 0.28;
-      beastHorns.add(horn);
-    }
-    beastHorns.visible = false;
-    (joints.head || modelGroup).add(beastHorns);
+    // REAL SEPARATE ARTICULATED MYTHOLOGICAL BEAST 3D BODY (swaps in on evolution!)
+    const beastKey = CHAR_TO_BEAST_MODEL[charId] || 'beast_dragon';
+    const beastRoot = setupModelHierarchy(this.cache.get(beastKey), beastJoints);
+    beastRoot.visible = false;
+    modelGroup.add(beastRoot);
 
-    // 3. Blazing Beast Flame Aura shell
-    const beastAura = new THREE.Mesh(
-      new THREE.SphereGeometry(1.35, 14, 12),
-      new THREE.MeshBasicMaterial({
-        color: def.beastColor,
-        transparent: true,
-        opacity: 0.24,
-        wireframe: true
-      })
-    );
-    beastAura.position.set(0, 0.95, 0);
-    beastAura.visible = false;
-    root.add(beastAura);
-
-    // 4. Glowing 3D Melee Slash Arc (flashes on every Fast & Heavy hit!)
+    // Glowing 3D Melee Slash Arc (flashes on every Fast & Heavy hit!)
     const slashMesh = new THREE.Mesh(
       new THREE.TorusGeometry(0.95, 0.14, 8, 18, Math.PI * 0.9),
       new THREE.MeshBasicMaterial({
@@ -201,7 +163,7 @@ export class ModelManager {
     slashMesh.visible = false;
     modelGroup.add(slashMesh);
 
-    // 5. Wheelchair prop for Modo Pelea de Inválidos
+    // Wheelchair prop for Modo Pelea de Inválidos
     let wheelchair: THREE.Object3D | null = null;
     if (withWheelchair) {
       const wcGltf = this.cache.get('wheelchair');
@@ -220,7 +182,7 @@ export class ModelManager {
       }
     }
 
-    // 6. Translucent 3D Smash Shield bubble
+    // Translucent 3D Smash Shield bubble
     const shieldMesh = new THREE.Mesh(
       new THREE.SphereGeometry(1.18, 18, 14),
       new THREE.MeshStandardMaterial({
@@ -237,13 +199,13 @@ export class ModelManager {
     shieldMesh.visible = false;
     root.add(shieldMesh);
 
-    // 7. Super-Ready glowing ground aura ring
+    // Super-Ready / Beast glowing ground aura ring
     const auraMesh = new THREE.Mesh(
-      new THREE.RingGeometry(0.55, 0.9, 20),
+      new THREE.RingGeometry(0.55, 0.95, 24),
       new THREE.MeshBasicMaterial({
         color: def.accentColor,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.78,
         side: THREE.DoubleSide
       })
     );
@@ -255,15 +217,15 @@ export class ModelManager {
     return {
       root,
       modelGroup,
+      normalRoot,
+      beastRoot,
       joints,
+      beastJoints,
       baseY,
       wheelchair,
       shieldMesh,
       auraMesh,
       slashMesh,
-      beastWings,
-      beastHorns,
-      beastAura,
       flashMeshes,
       originalEmissive
     };
@@ -275,7 +237,12 @@ export class ModelManager {
    * so EVERY punch, kick, run stride, jump flip, block, and special skill looks alive!
    */
   public animateLimbs(inst: FighterVisualInstance, f: FighterState, dt: number) {
-    const j = inst.joints;
+    // LITERAL MODEL SWAP when evolved into Mythological Beast!
+    const isBeast = f.alive && f.beastTimer > 0;
+    inst.normalRoot.visible = !isBeast;
+    inst.beastRoot.visible = isBeast;
+
+    const j = isBeast ? inst.beastJoints : inst.joints;
     const t = f.animTime;
     const lerp = Math.min(1, dt * 22);
 
@@ -459,22 +426,6 @@ export class ModelManager {
     setRot(j.legL, 0, 0, legLZ);
     setRot(j.legR, 0, 0, legRZ);
     setRot(j.tail, 0, tailY, tailZ);
-
-    // Mythological Beast 3D Transformation visuals!
-    const isBeast = f.alive && f.beastTimer > 0;
-    inst.beastWings.visible = isBeast;
-    inst.beastHorns.visible = isBeast;
-    inst.beastAura.visible = isBeast;
-    if (isBeast) {
-      // Flap dragon/phoenix wings!
-      const flap = Math.sin(t * 12) * 0.55;
-      const wl = inst.beastWings.getObjectByName('WingL');
-      const wr = inst.beastWings.getObjectByName('WingR');
-      if (wl) wl.rotation.y = flap;
-      if (wr) wr.rotation.y = -flap;
-      inst.beastAura.rotation.y += dt * 4;
-      inst.beastAura.rotation.x += dt * 2.5;
-    }
   }
 
   public setHurtFlash(inst: FighterVisualInstance, flashing: boolean) {

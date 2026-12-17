@@ -46,7 +46,7 @@ export class AudioManager {
   // Adaptive music sequencer state
   private musicTimer: number | null = null;
   private musicStep = 0;
-  private currentMusicMode: GameModeId | 'menu' | null = null;
+  private currentMusicMode: GameModeId | 'menu' | 'beast' | null = null;
 
   constructor() {
     this.settings = this.loadSettings();
@@ -275,13 +275,14 @@ export class AudioManager {
   // =========================================================================
   // ADAPTIVE MODE-SPECIFIC MUSIC SEQUENCER
   // =========================================================================
-  public startMusic(mode: GameModeId | 'menu') {
+  public startMusic(mode: GameModeId | 'menu' | 'beast') {
     if (this.currentMusicMode === mode && this.musicTimer !== null) return;
     this.stopMusic();
     this.currentMusicMode = mode;
     this.musicStep = 0;
 
     const bpm =
+      mode === 'beast' ? 156 :
       mode === 'infierno' ? 142 :
       mode === 'invalidos' ? 128 :
       mode === 'rey_patio' ? 132 :
@@ -304,7 +305,7 @@ export class AudioManager {
     this.currentMusicMode = null;
   }
 
-  private playMusicStep(mode: GameModeId | 'menu', step: number) {
+  private playMusicStep(mode: GameModeId | 'menu' | 'beast', step: number) {
     if (!this.ctx || !this.musicGain) return;
     const now = this.ctx.currentTime;
 
@@ -349,7 +350,16 @@ export class AudioManager {
       osc.stop(now + dur + 0.01);
     };
 
-    if (mode === 'infierno') {
+    if (mode === 'beast') {
+      // EPIC MYTHOLOGICAL BEAST EVOLUTION BOSS ANTHEM!
+      if (step % 2 === 0) kick(0.65);
+      if (step === 4 || step === 12 || step === 14) snare(0.45);
+      const bossBass = [110, 110, 130.8, 110, 146.8, 146.8, 164.8, 146.8, 110, 110, 130.8, 146.8, 164.8, 196, 174.6, 164.8];
+      note(bossBass[step], 0.11, 'sawtooth', 0.28);
+      const epicLead = [440, 0, 523.3, 587.3, 659.3, 0, 587.3, 659.3, 880, 0, 784, 659.3, 587.3, 659.3, 784, 880];
+      if (epicLead[step] > 0) note(epicLead[step], 0.14, 'square', 0.18);
+      if (step % 4 === 0) note(bossBass[step] * 2, 0.22, 'sawtooth', 0.15);
+    } else if (mode === 'infierno') {
       // Heavy metal/boss synth pattern
       if (step % 2 === 0) kick(0.58);
       if (step === 4 || step === 12) snare(0.38);

@@ -121,6 +121,12 @@ const combat = new CombatEngine(audio, {
     showSuperBanner(`🐉 ${fighter.name} → ¡${def.beastName}!`, def.beastColor);
     if (fighter.isLocal) input.rumble(0.9, 0.6, 260);
   },
+  onIntroStep: (label) => {
+    showSuperBanner(label, '#0b4da2');
+    for (const f of combat.fighters) {
+      if (f.y <= 0.1) sceneMgr.spawnShockwave(f.x, 0.1, f.z, '#facc15', 2.2, Math.PI / 2);
+    }
+  },
   onKO: (victim, killer) => {
     sceneMgr.spawnParticles(victim.x, victim.y + 1.0, victim.z, '#ef4444', 28, 12);
     sceneMgr.addTrauma(0.75);
@@ -395,15 +401,15 @@ function renderLobby(room: RoomState) {
 // CONSOLE GAMEPAD & KEYBOARD REMAP MODAL
 // =========================================================================
 const ACTION_LABELS: Record<ActionName, string> = {
-  moveLeft: 'Mover izquierda',
-  moveRight: 'Mover derecha',
+  moveLeft: 'Mover izquierda (◀◀ = Flash)',
+  moveRight: 'Mover derecha (▶▶ = Flash)',
   jump: 'Saltar (doble/triple salto)',
   block: 'Cubrirse / Escudo (Parry)',
   attackFast: 'Golpe rápido',
   attackHeavy: 'Golpe fuerte / Patada',
   special: 'Poder especial (único)',
-  dash: 'Esquive / Dash',
-  taunt: 'Burla / Bocina'
+  grab: 'Agarrar y lanzar rival',
+  taunt: 'Burla / Bocina (RT / T)'
 };
 
 function renderRemapModal() {
@@ -722,7 +728,7 @@ function syncTouchButtons() {
   input.setTouchButton('attackFast', active.has('attackFast'));
   input.setTouchButton('attackHeavy', active.has('attackHeavy'));
   input.setTouchButton('special', active.has('special'));
-  input.setTouchButton('dash', active.has('dash'));
+  input.setTouchButton('grab', active.has('grab'));
 
   document.querySelectorAll<HTMLElement>('.t-btn').forEach((btn) => {
     btn.classList.toggle('active', active.has(btn.dataset.act || ''));

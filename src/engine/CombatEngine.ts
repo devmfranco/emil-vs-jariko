@@ -17,6 +17,7 @@ export interface CombatEventHooks {
   onHit: (attacker: FighterState, target: FighterState, dmg: number, heavy: boolean, word: string) => void;
   onSpecial: (fighter: FighterState) => void;
   onBeastEvolve: (fighter: FighterState) => void;
+  onIntroStep: (label: string) => void;
   onKO: (victim: FighterState, killer: FighterState | null) => void;
   onTaunt: (fighter: FighterState, phrase: string) => void;
   onLavaPulse: (active: boolean) => void;
@@ -42,10 +43,13 @@ export class CombatEngine {
   public lavaActive = false;
   public running = false;
 
-  // Local visual hit-stop (from game-feel skill)
+  // Local visual hit-stop & entrance cutscene
   public hitStopTimer = 0;
+  public introTimer = 0;
   public trainingDummyMode: 'stand' | 'walk' | 'attack' | 'block' = 'stand';
 
+  private lastIntroStep = -1;
+  private beastMusicActive = false;
   private timerAccum = 0;
   private meteorCooldown = 3.0;
   private orbCooldown = 14.0;
@@ -77,6 +81,9 @@ export class CombatEngine {
     this.aiMemory.clear();
     this.lastHitBy.clear();
     this.hitStopTimer = 0;
+    this.introTimer = 2.4;
+    this.lastIntroStep = -1;
+    this.beastMusicActive = false;
 
     const allCharIds: CharacterId[] = ['emil', 'jariko', 'chichi', 'melo', 'boby', 'rana', 'lola', 'michi'];
     const totalList: RoomPlayerInfo[] = [...players];
@@ -116,12 +123,12 @@ export class CombatEngine {
         team: this.mode.hasTeams ? (p.team || (idx % 2 === 0 ? 1 : 2)) : 0,
         slotIndex: idx,
         x,
-        y: 0,
+        y: 7.5 + idx * 1.4, // Dramatic entrance drop-in from the sky!
         z,
         vx: 0,
-        vy: 0,
+        vy: -2,
         facing: x <= 0 ? 1 : -1,
-        grounded: true,
+        grounded: false,
         jumpsLeft: p.characterId === 'jariko' ? 3 : 2,
         hp: def.stats.hp,
         maxHp: def.stats.hp,
@@ -177,6 +184,49 @@ export class CombatEngine {
     if (this.hitStopTimer > 0) {
       this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
       return;
+    }
+
+    // Dramatic Fighter Entrance Cutscene before combat unlocks!
+    if (this.introTimer > 0) {
+      this.introTimer = Math.max(0, this.introTimer - dt);
+      const step = this.introTimer > 1.8 ? 3 : this.introTimer > 1.15 ? 2 : this.introTimer > 0.5 ? 1 : 0;
+      if (step !== this.lastIntroStep) {
+        this.lastIntroStep = step;
+        if (step === 3) { this.audio.uiClick(); this.hooks.onIntroStep('¡LISTOS! 3...'); }
+        else if (step === 2) { this.audio.uiClick(); this.hooks.onIntroStep('2...'); }
+        else if (step === 1) { this.audio.uiClick(); this.hooks.onIntroStep('1...'); }
+        else { this.audio.ko(); this.hooks.onIntroStep(this.mode.isSmash ? '¡SMASH! 💥' : '¡A PELEAR! 🥊'); }
+      }
+      for (const f of this.fighters) {
+        f.animTime += dt;
+        f.squashY += (1 - f.squashY) * Math.min(1, dt * 14);
+        if (f.y > 0) {
+          f.vy -= BASE_GRAVITY * dt;
+          f.y += f.vy * dt;
+          f.anim = 'Fall';
+          if (f.y <= 0) {
+            f.y = 0;
+            f.vy = 0;
+            f.grounded = true;
+            f.squashY = 0.72;
+            f.anim = 'Victory';
+            this.audio.land(f.x);
+          }
+        } else {
+          f.anim = 'Victory';
+        }
+      }
+      return;
+    }
+
+    // Dynamic Beast Boss Music switch!
+    const anyBeast = this.fighters.some((f) => f.alive && f.beastTimer > 0);
+    if (anyBeast && !this.beastMusicActive) {
+      this.beastMusicActive = true;
+      this.audio.startMusic('beast');
+    } else if (!anyBeast && this.beastMusicActive) {
+      this.beastMusicActive = false;
+      this.audio.startMusic(this.mode.id);
     }
 
     // Round timer (infinite in Training mode!)
@@ -332,8 +382,10 @@ export class CombatEngine {
         this.hooks.onTaunt(f, phrase);
       }
 
-      // Special is ALWAYS usable on short cooldown (like Smash B), AND supercharged at 100% SP!
-      if (inp.special && f.specialCooldown <= 0 && f.atkCooldown <= 0) {
+      // Grab & Throw (R / RB / Shift) — breaks right through Shield & launches UP or OUT!
+      if (inp.grab && f.atkCooldown <= 0) {
+        this.tryGrabThrow(f, inp);
+      } else if (inp.special && f.specialCooldown <= 0 && f.atkCooldown <= 0) {
         this.triggerSpecial(f);
       } else if (inp.attackHeavy && f.atkCooldown <= 0) {
         this.startMelee(f, 'heavy');
@@ -459,6 +511,54 @@ export class CombatEngine {
     else if (!f.grounded) f.anim = f.vy > 0.5 ? 'Jump' : 'Fall';
     else if (Math.abs(f.vx) > 0.6) f.anim = 'Run';
     else f.anim = 'Idle';
+  }
+
+  private tryGrabThrow(f: FighterState, inp: FighterInput) {
+    f.atkType = 'heavy';
+    f.atkTimer = 0.24;
+    f.atkCooldown = 0.55;
+    f.atkDidHit = true;
+    this.audio.swing(f.x);
+
+    // Find nearest opponent within grab reach (bypasses Shield!)
+    let target: FighterState | null = null;
+    let bestD = 2.55;
+    for (const o of this.fighters) {
+      if (o.id === f.id || !o.alive || o.invulnTimer > 0) continue;
+      if (this.mode.hasTeams && o.team === f.team) continue;
+      const d = Math.hypot(o.x - f.x, o.y - f.y);
+      if (d < bestD) {
+        bestD = d;
+        target = o;
+      }
+    }
+    if (!target) return;
+
+    // Throw UP if neutral/jumping, or hurl OUT sideways if holding left/right!
+    const throwOut = Math.abs(inp.moveX) > 0.25;
+    const throwDir = throwOut ? (inp.moveX > 0 ? 1 : -1) : f.facing;
+    target.blocking = false;
+    target.hurtTimer = 0.45;
+    target.grounded = false;
+
+    const dmg = Math.round(14 * (f.beastTimer > 0 ? 1.5 : 1.0));
+    this.lastHitBy.set(target.id, f.id);
+    if (this.mode.isSmash) target.damagePercent = Math.min(999, target.damagePercent + dmg);
+    else target.hp = Math.max(0, target.hp - dmg);
+
+    const pctBoost = this.mode.isSmash ? target.damagePercent * 0.14 : 0;
+    if (throwOut) {
+      target.vx = throwDir * (16 + pctBoost);
+      target.vy = 8.5 + pctBoost * 0.35;
+    } else {
+      target.vx = throwDir * 4.5;
+      target.vy = 16.5 + pctBoost * 0.65;
+    }
+
+    f.sp = Math.min(100, f.sp + 16);
+    this.audio.hitHeavy(target.x);
+    this.hooks.onHit(f, target, dmg, true, throwOut ? '¡PA’ FUERA! 💪' : '¡PA’L CIELO! 🚀');
+    if (!this.mode.isSmash && target.hp <= 0) this.applyKO(target, f);
   }
 
   private startMelee(f: FighterState, kind: 'fast' | 'heavy') {
@@ -833,7 +933,7 @@ export class CombatEngine {
     if (!mem) {
       mem = {
         timer: 0,
-        input: { moveX: 0, jump: false, jumpPressed: false, block: false, attackFast: false, attackHeavy: false, special: false, dash: false, taunt: false }
+        input: { moveX: 0, jump: false, jumpPressed: false, block: false, attackFast: false, attackHeavy: false, special: false, dash: false, grab: false, taunt: false }
       };
       this.aiMemory.set(bot.id, mem);
     }

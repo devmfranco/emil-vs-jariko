@@ -25,7 +25,7 @@ export type ActionName =
   | 'attackFast'
   | 'attackHeavy'
   | 'special'
-  | 'dash'
+  | 'grab'
   | 'taunt';
 
 export type AnimState =
@@ -98,7 +98,8 @@ export interface FighterInput {
   attackFast: boolean;
   attackHeavy: boolean;
   special: boolean;
-  dash: boolean;
+  dash: boolean; // Triggered by double-tapping left or right!
+  grab: boolean; // Triggered by R / RB / Shift -> grabs & throws rival!
   taunt: boolean;
 }
 

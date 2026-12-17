@@ -493,9 +493,8 @@ export class SceneManager {
         vis.auraMesh.scale.setScalar(pulse);
       }
 
-      // Beast Mode scale boost (1.42x) + squash & stretch!
-      const beastScale = f.beastTimer > 0 ? 1.42 : 1.0;
-      const baseScale = (mode.hasWheelchairs ? 0.88 : 1.0) * beastScale;
+      // Squash & stretch (Beast GLB is already sculpted 1.32x larger!)
+      const baseScale = mode.hasWheelchairs ? 0.88 : 1.0;
       const sy = f.squashY;
       const sxz = 1 / Math.sqrt(Math.max(0.5, sy));
       vis.modelGroup.scale.set(baseScale * sxz, baseScale * sy, baseScale * sxz);
