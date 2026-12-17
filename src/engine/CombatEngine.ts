@@ -159,6 +159,9 @@ export class CombatEngine {
         weaponCharge: 0,
         weaponSwingTimer: 0,
         weaponDidHit: false,
+        grabTargetId: null,
+        grabTimer: 0,
+        grabbedById: null,
         beastTimer: 0,
         flipAngle: 0,
         anim: 'Idle',
@@ -330,6 +333,57 @@ export class CombatEngine {
     const speed = def.stats.speed * m.speedMultiplier * beastSpeed;
     const jumpPower = def.stats.jump * m.jumpMultiplier * (f.beastTimer > 0 ? 1.08 : 1.0);
 
+    // If this fighter is currently being held by another fighter's LB Grab
+    if (f.grabbedById) {
+      const holder = this.getFighter(f.grabbedById);
+      if (!holder || !holder.alive || holder.hurtTimer > 0 || holder.grabTargetId !== f.id) {
+        f.grabbedById = null;
+      } else {
+        f.x = holder.x + holder.facing * 1.05;
+        f.y = holder.y + 0.55;
+        f.vx = 0;
+        f.vy = 0;
+        f.blocking = false;
+        f.grounded = false;
+        f.anim = 'Hurt';
+        return;
+      }
+    }
+
+    // If this fighter is currently holding an opponent with LB!
+    if (f.grabTargetId) {
+      const victim = this.getFighter(f.grabTargetId);
+      if (!victim || !victim.alive || f.hurtTimer > 0) {
+        if (victim) victim.grabbedById = null;
+        f.grabTargetId = null;
+        f.grabTimer = 0;
+      } else {
+        f.grabTimer -= dt;
+        f.vx *= Math.pow(0.65, dt * 60);
+        f.vy -= BASE_GRAVITY * m.gravityMultiplier * dt;
+        f.x += f.vx * dt;
+        f.y = Math.max(0, f.y + f.vy * dt);
+        if (f.y <= 0) { f.y = 0; f.vy = 0; f.grounded = true; }
+        victim.x = f.x + f.facing * 1.05;
+        victim.y = f.y + 0.55;
+        victim.vx = 0;
+        victim.vy = 0;
+        f.anim = 'Idle';
+
+        // 1) Holding LB + tilting stick LEFT or RIGHT -> SIDE THROW far in that direction!
+        if (inp.grab && Math.abs(inp.moveX) > 0.45 && f.grabTimer < 2.26) {
+          this.executeGrabThrow(f, victim, true, inp.moveX > 0 ? 1 : -1);
+          return;
+        }
+        // 2) Releasing LB (or max hold time expired) -> UP THROW straight into the sky!
+        if (!inp.grab || f.grabTimer <= 0) {
+          this.executeGrabThrow(f, victim, false, f.facing);
+          return;
+        }
+        return;
+      }
+    }
+
     // Blocking / Shield mechanic (Smash Bros style!)
     // Allow Down + B (Slide-Kick) to break out of block cleanly on keyboard (S + G) or stick!
     const wantsDownB = inp.attackHeavy && inp.moveY < -0.38 && f.atkCooldown <= 0;
@@ -448,9 +502,9 @@ export class CombatEngine {
         this.hooks.onTaunt(f, phrase);
       }
 
-      // Grab & Throw (LB / Shift) — breaks right through Shield & launches UP or OUT!
+      // Grab & Hold/Throw (LB / Shift) — breaks Shield, holds rival up to 2.4s!
       if (inp.grab && f.atkCooldown <= 0) {
-        this.tryGrabThrow(f, inp);
+        this.tryStartGrab(f);
       } else if (inp.special && f.specialCooldown <= 0 && f.atkCooldown <= 0) {
         this.triggerSpecial(f);
       } else if (inp.attackHeavy && f.atkCooldown <= 0) {
@@ -619,18 +673,12 @@ export class CombatEngine {
     else f.anim = 'Idle';
   }
 
-  private tryGrabThrow(f: FighterState, inp: FighterInput) {
-    f.atkType = 'heavy';
-    f.atkTimer = 0.24;
-    f.atkCooldown = 0.55;
-    f.atkDidHit = true;
-    this.audio.swing(f.x);
-
+  private tryStartGrab(f: FighterState) {
     // Find nearest opponent within grab reach (bypasses Shield!)
     let target: FighterState | null = null;
-    let bestD = 2.55;
+    let bestD = 2.65;
     for (const o of this.fighters) {
-      if (o.id === f.id || !o.alive || o.invulnTimer > 0) continue;
+      if (o.id === f.id || !o.alive || o.invulnTimer > 0 || o.grabbedById) continue;
       if (this.mode.hasTeams && o.team === f.team) continue;
       const d = Math.hypot(o.x - f.x, o.y - f.y);
       if (d < bestD) {
@@ -638,13 +686,48 @@ export class CombatEngine {
         target = o;
       }
     }
-    if (!target) return;
+    if (!target) {
+      f.atkType = 'fast';
+      f.atkTimer = 0.16;
+      f.atkCooldown = 0.40;
+      f.atkDidHit = true;
+      this.audio.swing(f.x);
+      return;
+    }
 
-    // Throw UP if neutral/jumping, or hurl OUT sideways if holding left/right!
-    const throwOut = Math.abs(inp.moveX) > 0.25;
-    const throwDir = throwOut ? (inp.moveX > 0 ? 1 : -1) : f.facing;
+    // Lock into Smash-style Grab Hold (up to 2.4 seconds!)
+    f.facing = target.x >= f.x ? 1 : -1;
+    f.grabTargetId = target.id;
+    f.grabTimer = 2.4;
+    f.blocking = false;
+    f.vx = 0;
+
+    target.grabbedById = f.id;
     target.blocking = false;
-    target.hurtTimer = 0.45;
+    target.atkTimer = 0;
+    target.weaponCharge = 0;
+    target.weaponSwingTimer = 0;
+    target.x = f.x + f.facing * 1.05;
+    target.y = f.y + 0.55;
+    target.vx = 0;
+    target.vy = 0;
+
+    this.audio.uiClick();
+    this.hooks.onTaunt(f, '¡TE AGARRÉ! ✊');
+  }
+
+  private executeGrabThrow(f: FighterState, target: FighterState, throwOut: boolean, throwDir: 1 | -1) {
+    f.grabTargetId = null;
+    f.grabTimer = 0;
+    f.facing = throwDir;
+    f.atkType = 'heavy';
+    f.atkTimer = 0.24;
+    f.atkCooldown = 0.48;
+    f.atkDidHit = true;
+
+    target.grabbedById = null;
+    target.blocking = false;
+    target.hurtTimer = 0.52;
     target.grounded = false;
 
     const dmg = Math.round(14 * (f.beastTimer > 0 ? 1.5 : 1.0));
@@ -654,11 +737,15 @@ export class CombatEngine {
 
     const pctBoost = this.mode.isSmash ? target.damagePercent * 0.14 : 0;
     if (throwOut) {
-      target.vx = throwDir * (16 + pctBoost);
-      target.vy = 8.5 + pctBoost * 0.35;
+      // Side throw: hurl FAR in stick direction!
+      target.vx = throwDir * (19.5 + pctBoost * 1.15);
+      target.vy = 9.0 + pctBoost * 0.35;
+      target.ragdollSpin = throwDir * 14;
     } else {
-      target.vx = throwDir * 4.5;
-      target.vy = 16.5 + pctBoost * 0.65;
+      // Up throw (released LB): launch straight UP into the sky!
+      target.vx = throwDir * 3.0;
+      target.vy = 19.5 + pctBoost * 0.78;
+      target.ragdollSpin = throwDir * 10;
     }
 
     f.sp = Math.min(100, f.sp + 16);

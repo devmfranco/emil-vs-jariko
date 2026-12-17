@@ -381,6 +381,26 @@ export class ModelManager {
       rootY = -0.35;
       armLZ = 0.8; armRZ = -0.8;
       legLZ = 0.3; legRZ = -0.3;
+    } else if (f.grabTargetId) {
+      // HOLDING RIVAL WITH BOTH HANDS (LB Grab Hold!)
+      const strain = Math.sin(t * 22) * 0.05;
+      rootY = -0.14;
+      torsoZ = 0.16 + strain;
+      headZ = -0.12;
+      armLZ = 0.45 + strain; armLY = -0.35;
+      armRZ = 0.45 - strain; armRY = 0.35;
+      if (j.armL) j.armL.position.x = 0.32;
+      if (j.armR) j.armR.position.x = 0.32;
+      legLZ = 0.42; legRZ = -0.42;
+    } else if (f.grabbedById) {
+      // BEING HELD BY RIVAL — Flailing arms & kicking legs wildly!
+      const flail = Math.sin(t * 30);
+      torsoZ = flail * 0.22;
+      headZ = -flail * 0.28;
+      armLZ = 1.3 + flail * 0.65;
+      armRZ = 1.3 - flail * 0.65;
+      legLZ = flail * 0.85;
+      legRZ = -flail * 0.85;
     } else if (f.weaponSwingTimer > 0) {
       // VIOLENT OVERHEAD GROUND-SLAM! Smashes the Dominican weapon straight down onto the floor!
       const prog = Math.min(1, Math.max(0, 1 - f.weaponSwingTimer / 0.38));

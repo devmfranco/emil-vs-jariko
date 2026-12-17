@@ -419,7 +419,7 @@ export class InputManager {
       special: raw.special || this.hasBuffered('special'),
       weapon: raw.weapon,
       dash: doubleTapDash,
-      grab: raw.grab || this.hasBuffered('grab'),
+      grab: raw.grab,
       taunt: raw.taunt || this.hasBuffered('taunt')
     };
   }

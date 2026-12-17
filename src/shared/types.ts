@@ -162,6 +162,9 @@ export interface FighterState {
   weaponCharge: number;     // 0..1.1s while holding R/RB
   weaponSwingTimer: number; // >0 during heavy Dominican weapon swing
   weaponDidHit: boolean;
+  grabTargetId: string | null; // Opponent currently held by LB grab
+  grabTimer: number;           // Remaining hold time (up to 2.2s)
+  grabbedById: string | null;  // Fighter currently holding this fighter
   beastTimer: number; // >0 when evolved into Mythological Beast!
   flipAngle: number;  // 360° flip on double-jump or spin specials
 
