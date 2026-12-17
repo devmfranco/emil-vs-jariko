@@ -27,6 +27,7 @@
           </div>
           <div id="timer-box" class="comic-font">120</div>
           <div class="hud-right-btns">
+            <button id="btn-fullscreen-hud" class="mini-btn" title="Pantalla completa">⛶</button>
             <button id="btn-toggle-touch" class="mini-btn" title="Botones táctiles">Táctil</button>
             <button id="btn-controls-hud" class="mini-btn" title="Controles y audio">Controles</button>
             <button id="btn-mute-hud" class="mini-btn" title="Audio">🔊</button>
@@ -207,6 +208,17 @@
             </label>
           </div>
 
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:800;">
+            <label style="flex:1;min-width:150px;">
+              Tamaño botones táctiles: <span id="touch-scale-val">100%</span>
+              <input id="touch-scale-slider" type="range" min="75" max="135" value="100" style="width:100%;" />
+            </label>
+            <label style="flex:1;min-width:150px;">
+              Opacidad táctil: <span id="touch-opacity-val">68%</span>
+              <input id="touch-opacity-slider" type="range" min="30" max="95" value="68" style="width:100%;" />
+            </label>
+          </div>
+
           <div class="controls-row" style="justify-content:flex-end;margin-top:10px;">
             <button id="btn-reset-bindings" class="arcade-btn btn-slate" style="font-size:16px;padding:7px 12px;">Restaurar</button>
             <button id="btn-save-controls" class="arcade-btn btn-green" style="font-size:16px;padding:7px 16px;">Listo</button>
@@ -231,21 +243,33 @@
           </div>
         </div>
       </div>
-    </div>
+      <!-- CONTROLES TÁCTILES FLOTANTES SOBRE PANTALLA (ESTILO CONSOLA MÓVIL) -->
+      <div id="touch-overlay" class="hidden">
+        <button class="shoulder-btn shoulder-left t-btn" data-act="block">L · ESCUDO</button>
+        <button class="shoulder-btn shoulder-right t-btn" data-act="dash">R · DASH</button>
 
-    <!-- CONTROLES TÁCTILES ARCADE PARA CELULAR -->
-    <div id="touch-bar" class="hidden">
-      <div class="touch-cluster">
-        <button class="t-btn dpad-btn" data-act="left">◀</button>
-        <button class="t-btn dpad-btn" data-act="jump">▲</button>
-        <button class="t-btn dpad-btn" data-act="right">▶</button>
-      </div>
-      <div class="touch-cluster">
-        <button class="t-btn act-btn act-dash" data-act="block" style="background:#0ea5e9;"><span>ESCUDO</span></button>
-        <button class="t-btn act-btn act-dash" data-act="dash"><span>DASH</span></button>
-        <button class="t-btn act-btn act-fast" data-act="attackFast"><span>GOLPE</span></button>
-        <button class="t-btn act-btn act-heavy" data-act="attackHeavy"><span>FUERTE</span></button>
-        <button id="btn-touch-sp" class="t-btn act-btn act-sp" data-act="special"><span>ESPECIAL</span></button>
+        <div id="joystick-zone" class="joystick-zone">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+
+        <div class="abxy-cluster">
+          <button id="btn-touch-sp" class="abxy-btn btn-y t-btn" data-act="special">
+            <span class="btn-glyph">Y</span>
+            <span class="btn-sub">ESPECIAL</span>
+          </button>
+          <button class="abxy-btn btn-x t-btn" data-act="attackFast">
+            <span class="btn-glyph">X</span>
+            <span class="btn-sub">GOLPE</span>
+          </button>
+          <button class="abxy-btn btn-b t-btn" data-act="attackHeavy">
+            <span class="btn-glyph">B</span>
+            <span class="btn-sub">FUERTE</span>
+          </button>
+          <button class="abxy-btn btn-a t-btn" data-act="jump">
+            <span class="btn-glyph">A</span>
+            <span class="btn-sub">SALTO</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

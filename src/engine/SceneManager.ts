@@ -682,10 +682,14 @@ export class SceneManager {
       }
     }
     const centerX = Math.max(-7, Math.min(7, (minX + maxX) * 0.5));
-    const centerY = Math.max(1.5, Math.min(5.5, (minY + maxY) * 0.5 + 1.4));
-    const spanX = Math.max(8, maxX - minX + 6);
-    const aspect = Math.max(0.7, this.camera.aspect);
-    const targetZ = Math.max(12.5, Math.min(26, (spanX / aspect) * 0.92 + 5.5));
+    const centerY = Math.max(1.3, Math.min(5.2, (minY + maxY) * 0.5 + 1.25));
+    const spanX = Math.max(6.8, maxX - minX + 4.8);
+    const aspect = Math.max(0.65, this.camera.aspect);
+    const isMobileViewport = window.innerWidth <= 920 || window.innerHeight <= 520;
+    const zoomFactor = isMobileViewport ? 0.72 : 0.86;
+    const minZ = isMobileViewport ? 9.8 : 11.8;
+    const maxZ = isMobileViewport ? 20.5 : 24.5;
+    const targetZ = Math.max(minZ, Math.min(maxZ, (spanX / aspect) * zoomFactor + (isMobileViewport ? 3.8 : 5.0)));
 
     const lerp = Math.min(1, realDt * 5.5);
     this.camPos.x += (centerX - this.camPos.x) * lerp;

@@ -452,8 +452,8 @@ function showScreen(screen: 'title' | 'lobby' | 'playing' | 'victory') {
   $('victory-screen').classList.toggle('hidden', screen !== 'victory');
   $('hud').classList.toggle('hidden', screen !== 'playing');
 
-  const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
-  $('touch-bar').classList.toggle('hidden', screen !== 'playing' || !isTouchDevice);
+  const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 920;
+  $('touch-overlay').classList.toggle('hidden', screen !== 'playing' || !isTouchDevice);
   window.setTimeout(() => sceneMgr.resize(), 20);
 }
 
@@ -599,16 +599,97 @@ function showVictoryScreen(winnerTitle: string, winnerPhrase: string, board: Arr
 }
 
 // =========================================================================
-// MOBILE MULTI-TOUCH CONTROLS
+// FLOATING MOBILE CONTROLS: VIRTUAL ANALOG JOYSTICK + ABXY DIAMOND
 // =========================================================================
+const touchOverlay = $('touch-overlay');
+const joyZone = $('joystick-zone');
+const joyKnob = $('joystick-knob');
+let joyTouchId: number | string | null = null;
+let joyMoveX = 0;
+let joyJump = false;
+
+function updateJoystickFromPoint(clientX: number, clientY: number) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width * 0.36;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+  const normX = dx / maxR;
+  const normY = dy / maxR;
+  joyMoveX = Math.abs(normX) < 0.16 ? 0 : normX;
+  joyJump = normY < -0.62;
+  syncTouchButtons();
+}
+
+function resetJoystick() {
+  joyTouchId = null;
+  joyMoveX = 0;
+  joyJump = false;
+  joyKnob.style.transform = 'translate(0px, 0px)';
+  joyZone.classList.remove('active');
+  syncTouchButtons();
+}
+
+joyZone.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (joyTouchId !== null) return;
+  const t = e.changedTouches[0];
+  if (!t) return;
+  joyTouchId = t.identifier;
+  joyZone.classList.add('active');
+  updateJoystickFromPoint(t.clientX, t.clientY);
+}, { passive: false });
+
+joyZone.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  for (const t of Array.from(e.changedTouches)) {
+    if (t.identifier === joyTouchId) {
+      updateJoystickFromPoint(t.clientX, t.clientY);
+      break;
+    }
+  }
+}, { passive: false });
+
+const onJoyTouchEnd = (e: TouchEvent) => {
+  e.preventDefault();
+  for (const t of Array.from(e.changedTouches)) {
+    if (t.identifier === joyTouchId) {
+      resetJoystick();
+      break;
+    }
+  }
+};
+joyZone.addEventListener('touchend', onJoyTouchEnd, { passive: false });
+joyZone.addEventListener('touchcancel', onJoyTouchEnd, { passive: false });
+
+// Also allow mouse drag on joystick for PC testing
+joyZone.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') return;
+  joyTouchId = 'mouse';
+  joyZone.setPointerCapture(e.pointerId);
+  joyZone.classList.add('active');
+  updateJoystickFromPoint(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointermove', (e) => {
+  if (joyTouchId !== 'mouse') return;
+  updateJoystickFromPoint(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointerup', () => {
+  if (joyTouchId === 'mouse') resetJoystick();
+});
+
 const touchPointerMap = new Map<string, string>();
 function syncTouchButtons() {
   const active = new Set(touchPointerMap.values());
-  let moveX = 0;
-  if (active.has('left')) moveX -= 1;
-  if (active.has('right')) moveX += 1;
-  input.setTouchMoveX(moveX);
-  input.setTouchButton('jump', active.has('jump'));
+  input.setTouchMoveX(joyMoveX);
+  input.setTouchButton('jump', active.has('jump') || joyJump);
   input.setTouchButton('block', active.has('block'));
   input.setTouchButton('attackFast', active.has('attackFast'));
   input.setTouchButton('attackHeavy', active.has('attackHeavy'));
@@ -764,8 +845,48 @@ $('btn-victory-menu').onclick = exitToMenu;
 $('btn-menu-hud').onclick = exitToMenu;
 
 $('btn-toggle-touch').onclick = () => {
-  $('touch-bar').classList.toggle('hidden');
-  window.setTimeout(() => sceneMgr.resize(), 20);
+  touchOverlay.classList.toggle('hidden');
+};
+
+$('btn-fullscreen-hud').onclick = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+};
+
+// Touch Scale & Opacity customization (saved in localStorage)
+const TOUCH_PREFS_KEY = 'emil_vs_jariko_touch_prefs_v1';
+const loadTouchPrefs = () => {
+  try {
+    const raw = localStorage.getItem(TOUCH_PREFS_KEY);
+    if (raw) return JSON.parse(raw) as { scale: number; opacity: number };
+  } catch { /* ignore */ }
+  return { scale: 100, opacity: 68 };
+};
+const applyTouchPrefs = (scalePct: number, opacityPct: number) => {
+  touchOverlay.style.setProperty('--touch-scale', String(scalePct / 100));
+  touchOverlay.style.setProperty('--touch-opacity', String(opacityPct / 100));
+  ($<HTMLInputElement>('touch-scale-slider')).value = String(scalePct);
+  $('touch-scale-val').textContent = `${scalePct}%`;
+  ($<HTMLInputElement>('touch-opacity-slider')).value = String(opacityPct);
+  $('touch-opacity-val').textContent = `${opacityPct}%`;
+  try {
+    localStorage.setItem(TOUCH_PREFS_KEY, JSON.stringify({ scale: scalePct, opacity: opacityPct }));
+  } catch { /* ignore */ }
+};
+const initTouchPrefs = loadTouchPrefs();
+applyTouchPrefs(initTouchPrefs.scale, initTouchPrefs.opacity);
+$<HTMLInputElement>('touch-scale-slider').oninput = (e) => {
+  const sc = Number((e.target as HTMLInputElement).value);
+  const op = Number(($<HTMLInputElement>('touch-opacity-slider')).value);
+  applyTouchPrefs(sc, op);
+};
+$<HTMLInputElement>('touch-opacity-slider').oninput = (e) => {
+  const sc = Number(($<HTMLInputElement>('touch-scale-slider')).value);
+  const op = Number((e.target as HTMLInputElement).value);
+  applyTouchPrefs(sc, op);
 };
 
 function syncMuteButtons() {
