@@ -663,6 +663,7 @@ const joyZone = $('joystick-zone');
 const joyKnob = $('joystick-knob');
 let joyTouchId: number | string | null = null;
 let joyMoveX = 0;
+let joyMoveY = 0;
 let joyJump = false;
 
 function updateJoystickFromPoint(clientX: number, clientY: number) {
@@ -681,13 +682,15 @@ function updateJoystickFromPoint(clientX: number, clientY: number) {
   const normX = dx / maxR;
   const normY = dy / maxR;
   joyMoveX = Math.abs(normX) < 0.16 ? 0 : normX;
-  joyJump = normY < -0.62;
+  joyMoveY = Math.abs(normY) < 0.16 ? 0 : -normY; // +1 = UP, -1 = DOWN
+  joyJump = normY < -0.75;
   syncTouchButtons();
 }
 
 function resetJoystick() {
   joyTouchId = null;
   joyMoveX = 0;
+  joyMoveY = 0;
   joyJump = false;
   joyKnob.style.transform = 'translate(0px, 0px)';
   joyZone.classList.remove('active');
@@ -746,7 +749,8 @@ const touchPointerMap = new Map<string, string>();
 function syncTouchButtons() {
   const active = new Set(touchPointerMap.values());
   input.setTouchMoveX(joyMoveX);
-  input.setTouchButton('jump', active.has('jump') || joyJump);
+  input.setTouchMoveY(joyMoveY);
+  input.setTouchButton('jump', active.has('jump') || (joyJump && !active.has('attackHeavy')));
   input.setTouchButton('block', active.has('block'));
   input.setTouchButton('attackFast', active.has('attackFast'));
   input.setTouchButton('attackHeavy', active.has('attackHeavy'));

@@ -98,6 +98,7 @@ export class InputManager {
   private keys = new Set<string>();
   private touchState = {
     moveX: 0,
+    moveY: 0,
     jump: false,
     block: false,
     attackFast: false,
@@ -262,6 +263,14 @@ export class InputManager {
     }
   }
 
+  public setTouchMoveY(val: number) {
+    this.touchState.moveY = Math.max(-1, Math.min(1, val));
+    if (Math.abs(val) > 0.05 && this.activeDevice !== 'touch') {
+      this.activeDevice = 'touch';
+      this.onDeviceChange?.();
+    }
+  }
+
   public setTouchButton(btn: 'jump' | 'block' | 'attackFast' | 'attackHeavy' | 'special' | 'weapon' | 'grab' | 'taunt', pressed: boolean) {
     this.touchState[btn] = pressed;
     if (pressed && this.activeDevice !== 'touch') {
@@ -327,10 +336,12 @@ export class InputManager {
 
     // Analog stick with radial deadzone
     let stickX = 0;
+    let stickY = 0;
     if (pad && pad.axes.length >= 2) {
       const dz = this.applyRadialDeadzone(pad.axes[0] || 0, pad.axes[1] || 0);
       stickX = dz.x;
-      if (Math.abs(stickX) > 0.1 && this.activeDevice !== 'gamepad') {
+      stickY = -dz.y; // Invert so +1 = UP, -1 = DOWN
+      if ((Math.abs(stickX) > 0.1 || Math.abs(stickY) > 0.1) && this.activeDevice !== 'gamepad') {
         this.activeDevice = 'gamepad';
         this.onDeviceChange?.();
       }
@@ -338,12 +349,20 @@ export class InputManager {
 
     const leftHeld = this.keys.has(kb.moveLeft) || isPadBtn(gp.moveLeft);
     const rightHeld = this.keys.has(kb.moveRight) || isPadBtn(gp.moveRight);
+    const upHeld = this.keys.has(kb.jump) || this.keys.has('ArrowUp') || isPadBtn(12);
+    const downHeld = this.keys.has(kb.block) || this.keys.has('ArrowDown') || isPadBtn(13);
 
     let moveX = 0;
     if (leftHeld) moveX -= 1;
     if (rightHeld) moveX += 1;
     if (Math.abs(stickX) > Math.abs(moveX)) moveX = stickX;
     if (Math.abs(this.touchState.moveX) > Math.abs(moveX)) moveX = this.touchState.moveX;
+
+    let moveY = 0;
+    if (upHeld) moveY += 1;
+    if (downHeld) moveY -= 1;
+    if (Math.abs(stickY) > Math.abs(moveY)) moveY = stickY;
+    if (Math.abs(this.touchState.moveY) > Math.abs(moveY)) moveY = this.touchState.moveY;
 
     const raw: Record<ActionName, boolean> = {
       moveLeft: moveX < -0.25,
@@ -391,6 +410,7 @@ export class InputManager {
 
     return {
       moveX,
+      moveY,
       jump: raw.jump,
       jumpPressed: jpJump || this.hasBuffered('jump'),
       block: raw.block,
@@ -420,8 +440,10 @@ export class InputManager {
   /** Optional local Player 2 keyboard controls (Arrows + J/K/L/U) */
   public pollLocalP2(): FighterInput {
     const moveX = (this.keys.has('ArrowLeft') ? -1 : 0) + (this.keys.has('ArrowRight') ? 1 : 0);
+    const moveY = (this.keys.has('ArrowUp') ? 1 : 0) + (this.keys.has('ArrowDown') ? -1 : 0);
     return {
       moveX,
+      moveY,
       jump: this.keys.has('ArrowUp'),
       jumpPressed: this.keys.has('ArrowUp'),
       block: this.keys.has('ArrowDown'),

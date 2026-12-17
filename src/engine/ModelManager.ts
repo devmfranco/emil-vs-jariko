@@ -475,6 +475,45 @@ export class ModelManager {
       inst.slashMesh.visible = prog > 0.25 && strike > 0.2;
       inst.slashMesh.scale.setScalar(1.25 + strike * 0.55);
       (inst.slashMesh.material as THREE.MeshBasicMaterial).color.set(f.beastTimer > 0 ? '#ef4444' : '#facc15');
+    } else if (f.anim === 'UpB') {
+      // B + PALANCA ARRIBA: Real 2-phase coil & skyward homing-attack launch animation!
+      const prog = Math.min(1, Math.max(0, 1 - f.atkTimer / 0.44));
+      if (prog < 0.34) {
+        const p = prog / 0.34;
+        rootY = -0.22 * p;
+        torsoZ = 0.38 * p;
+        torsoY = -0.75 * p;
+        headZ = 0.35 * p;
+        armLZ = 1.9 * p;
+        armRZ = 2.15 * p;
+        legLZ = 0.45 * p;
+        legRZ = -0.45 * p;
+      } else {
+        const p = (prog - 0.34) / 0.66;
+        const burst = Math.sin(p * Math.PI);
+        rootY = 0.26 * burst;
+        torsoZ = -0.35 * burst;
+        torsoY = 0.95 * burst;
+        headZ = -0.22 * burst;
+        armRZ = 2.15 - p * 0.65;
+        armRY = 0.55 * burst;
+        armLZ = -0.95 * burst;
+        legRZ = 0.95 * burst;
+        legLZ = -0.55 * burst;
+      }
+    } else if (f.anim === 'DownB') {
+      // B + PALANCA ABAJO: Real low martial-arts baseball-slide kick animation!
+      const prog = Math.min(1, Math.max(0, 1 - f.atkTimer / 0.38));
+      const slide = prog < 0.15 ? prog / 0.15 : prog > 0.8 ? (1 - prog) / 0.2 : 1.0;
+      rootY = -0.46 * slide;
+      torsoZ = 1.12 * slide;   // Lean way back into low slide
+      torsoY = -0.52 * slide;  // Hip twist into sweep kick
+      headZ = -0.68 * slide;   // Chin tucked watching target
+      legRZ = 1.72 * slide;    // Front leg extended straight forward kicking low!
+      legLZ = -0.95 * slide;   // Back leg tucked underneath
+      armLZ = -1.25 * slide;   // Back arm bracing near floor
+      armRZ = 0.95 * slide;    // Front arm raised for balance
+      tailZ = 0.75 * slide;
     } else if (f.anim === 'Special') {
       // 8 COMPLETELY DISTINCT, UNMISTAKABLE SPECIAL SKILL BODY ANIMATIONS!
       const prog = Math.min(1, Math.max(0, 1 - f.atkTimer / 0.52));

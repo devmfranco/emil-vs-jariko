@@ -38,6 +38,8 @@ export type AnimState =
   | 'Dash'
   | 'AttackFast'
   | 'AttackHeavy'
+  | 'UpB'
+  | 'DownB'
   | 'Special'
   | 'Hurt'
   | 'KO'
@@ -57,6 +59,7 @@ export interface CharacterDef {
   beastColor: string;
   weaponName: string;
   weaponCallout: string;
+  homingName: string;
   winPhrases: string[];
   stats: {
     hp: number;
@@ -95,6 +98,7 @@ export interface GameModeDef {
 
 export interface FighterInput {
   moveX: number; // -1..1
+  moveY: number; // -1..1 (+1 = Up, -1 = Down)
   jump: boolean;
   jumpPressed: boolean;
   block: boolean;
@@ -141,7 +145,7 @@ export interface FighterState {
   comboTimer: number;
 
   // Action timers
-  atkType: 'fast' | 'heavy' | 'special' | null;
+  atkType: 'fast' | 'heavy' | 'special' | 'upB' | 'downB' | null;
   atkTimer: number;
   atkCooldown: number;
   atkDidHit: boolean;
@@ -172,7 +176,9 @@ export interface ProjectileState {
   ownerId: string;
   characterId: CharacterId;
   team: 0 | 1 | 2;
-  kind: 'cheese' | 'feather' | 'bone' | 'tongue' | 'shockwave' | 'fireball' | 'slash';
+  kind: 'cheese' | 'feather' | 'bone' | 'tongue' | 'shockwave' | 'fireball' | 'slash' | 'homing';
+  homing?: boolean;
+  homingSpeed?: number;
   x: number;
   y: number;
   z: number;

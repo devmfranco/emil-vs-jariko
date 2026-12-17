@@ -19,6 +19,7 @@ export const CHARACTERS: CharacterDef[] = [
     beastColor: '#ef4444',
     weaponName: 'La Chancleta',
     weaponCallout: '¡CHANCLETAZO! 🩴',
+    homingName: 'Queso Misil Rastreador 🧀',
     winPhrases: [
       '¡Emil se robó el queso, la esquina y la dignidad de todos! 🧀🐀',
       '¡Con esa banda roja nadie se salva en el patio! 🐀🔥',
@@ -49,6 +50,7 @@ export const CHARACTERS: CharacterDef[] = [
     beastColor: '#f97316',
     weaponName: 'La Escoba',
     weaponCallout: '¡ESCOBAZO! 🧹',
+    homingName: 'Pluma Misil Rastreadora 🪶',
     winPhrases: [
       '¡Jariko se puso los lentes y picoteó sin compasión! 🪶🐦',
       '¡La cigua palmera reina en el patio! ¡Pío, pío, K.O.! 👑',
@@ -79,6 +81,7 @@ export const CHARACTERS: CharacterDef[] = [
     beastColor: '#facc15',
     weaponName: 'Plátano Verde',
     weaponCallout: '¡PLATANAZO! 🍌',
+    homingName: 'Espuela Fénix Rastreadora 🔥',
     winPhrases: [
       '¡Kikirikí! ¡Chichi ganó en la traba sin sudar! 🐓🏆',
       '¡Con esas espuelas no hay patio que aguante! 🐓🔥',
@@ -109,6 +112,7 @@ export const CHARACTERS: CharacterDef[] = [
     beastColor: '#dc2626',
     weaponName: 'El Pilón',
     weaponCallout: '¡PILONAZO! 🪵',
+    homingName: 'Cuerno Sónico Buscador 🐐',
     winPhrases: [
       '¡Melo metió cabeza y barrió el patio entero! 🐐💥',
       '¡Más terco que una chiva en medio de la calle! 🐐👑',
@@ -139,6 +143,7 @@ export const CHARACTERS: CharacterDef[] = [
     beastColor: '#38bdf8',
     weaponName: 'Botellón de Agua',
     weaponCallout: '¡BOTELLONAZO! 💧',
+    homingName: 'Hueso Plasma Rastreador 🦴',
     winPhrases: [
       '¡Boby marcó territorio en todo el patio! 🐕🦴',
       '¡Viralata fino, callejero y campeón! 🐕🏆',
@@ -169,6 +174,7 @@ export const CHARACTERS: CharacterDef[] = [
     beastColor: '#a855f7',
     weaponName: 'Bate de Pelota',
     weaponCallout: '¡JONRÓN! ⚾',
+    homingName: 'Burbuja Ácida Buscadora 🫧',
     winPhrases: [
       '¡Croac! ¡El sapo tiguerón los dejó viendo estrellitas! 🐸✨',
       '¡Saltando por encima de todos con flow! 🐸🧢',
@@ -199,6 +205,7 @@ export const CHARACTERS: CharacterDef[] = [
     beastColor: '#10b981',
     weaponName: 'El Caldero',
     weaponCallout: '¡CALDERAZO! 🍳',
+    homingName: 'Mango Explosivo Buscador 🥭',
     winPhrases: [
       '¡Lola dio un coletazo y tembló el barrio entero! 🦎🌋',
       '¡Con estilo y escamas, nadie le aguanta el paso! 🦎🕶️',
@@ -229,6 +236,7 @@ export const CHARACTERS: CharacterDef[] = [
     beastColor: '#c084fc',
     weaponName: 'Botella Fría',
     weaponCallout: '¡FRIAZO! 🍾',
+    homingName: 'Shuriken Callejero ✴️',
     winPhrases: [
       '¡Miau! ¡Michi los arañó antes de que parpadearan! 🐱⚡',
       '¡El rey de los techos de zinc! 🐱👑',

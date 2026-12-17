@@ -331,7 +331,9 @@ export class CombatEngine {
     const jumpPower = def.stats.jump * m.jumpMultiplier * (f.beastTimer > 0 ? 1.08 : 1.0);
 
     // Blocking / Shield mechanic (Smash Bros style!)
-    if (f.hurtTimer <= 0 && f.atkTimer <= 0 && f.dashTimer <= 0 && inp.block && f.shieldHp > 8) {
+    // Allow Down + B (Slide-Kick) to break out of block cleanly on keyboard (S + G) or stick!
+    const wantsDownB = inp.attackHeavy && inp.moveY < -0.38 && f.atkCooldown <= 0;
+    if (f.hurtTimer <= 0 && f.atkTimer <= 0 && f.dashTimer <= 0 && inp.block && !wantsDownB && f.shieldHp > 8) {
       f.blocking = true;
       f.blockHoldTime += dt;
       f.shieldHp = Math.max(0, f.shieldHp - dt * 16);
@@ -393,7 +395,10 @@ export class CombatEngine {
     }
 
     if (f.hurtTimer <= 0 && f.dashTimer <= 0 && !f.blocking && f.weaponCharge <= 0 && f.weaponSwingTimer <= 0) {
-      if (Math.abs(inp.moveX) > 0.12) {
+      if (f.atkType === 'downB' && f.atkTimer > 0) {
+        // Low Slide-Kick Dash momentum: glide smoothly across the ground!
+        f.vx *= Math.pow(0.955, dt * 60);
+      } else if (Math.abs(inp.moveX) > 0.12) {
         if (m.hasWheelchairs) {
           // Slippery wheelchair momentum!
           f.vx += inp.moveX * speed * 4.5 * dt;
@@ -435,13 +440,21 @@ export class CombatEngine {
         this.hooks.onTaunt(f, phrase);
       }
 
-      // Grab & Throw (R / RB / Shift) — breaks right through Shield & launches UP or OUT!
+      // Grab & Throw (LB / Shift) — breaks right through Shield & launches UP or OUT!
       if (inp.grab && f.atkCooldown <= 0) {
         this.tryGrabThrow(f, inp);
       } else if (inp.special && f.specialCooldown <= 0 && f.atkCooldown <= 0) {
         this.triggerSpecial(f);
       } else if (inp.attackHeavy && f.atkCooldown <= 0) {
-        this.startMelee(f, 'heavy');
+        if (inp.moveY > 0.38) {
+          // B + Palanca Arriba -> Ataque Rastreador único de cada personaje!
+          this.triggerUpB(f);
+        } else if (inp.moveY < -0.38) {
+          // B + Palanca Abajo -> Dash Patada Baja que manda volando al cielo!
+          this.startDownBSlideKick(f, speed);
+        } else {
+          this.startMelee(f, 'heavy');
+        }
       } else if (inp.attackFast && f.atkCooldown <= 0) {
         this.startMelee(f, 'fast');
       }
@@ -534,33 +547,62 @@ export class CombatEngine {
     // Active melee hit window — true physical body contact (button-triggered only!)
     if (f.atkTimer > 0) {
       f.atkTimer -= dt;
-      const isHeavy = f.atkType === 'heavy';
-      const activeWin = isHeavy ? 0.22 : 0.12;
-      if (!f.atkDidHit && f.atkTimer <= activeWin && f.atkType !== 'special') {
-        const contactX = f.x + f.facing * (isHeavy ? 0.95 : 0.80);
-        for (const other of this.fighters) {
-          if (other.id === f.id || !other.alive || other.invulnTimer > 0) continue;
-          if (m.hasTeams && other.team === f.team) continue;
-          const dy = other.y - f.y;
-          const hitFront = Math.abs(other.x - contactX) < 0.92 && Math.abs(dy) < 1.25;
-          const hitAbove = Math.abs(other.x - f.x) < 1.05 && dy >= 0.35 && dy < 1.85;
-          if (hitFront || hitAbove) {
-            f.atkDidHit = true;
-            const base = isHeavy ? def.stats.heavyDmg : def.stats.fastDmg;
-            this.applyHit(f, other, base, isHeavy, hitAbove && !hitFront ? '¡ARRIBA! ⬆️' : undefined);
-            if (hitAbove && !hitFront) other.vy = Math.max(other.vy, 12.5);
-            break;
+      if (f.atkType === 'downB') {
+        // Low Slide-Kick Dash contact -> LAUNCHES OPPONENT HIGH INTO THE SKY!
+        if (!f.atkDidHit && f.atkTimer > 0.04) {
+          const contactX = f.x + f.facing * 0.85;
+          for (const other of this.fighters) {
+            if (other.id === f.id || !other.alive || other.invulnTimer > 0) continue;
+            if (m.hasTeams && other.team === f.team) continue;
+            if (Math.abs(other.x - contactX) < 1.15 && Math.abs(other.y - f.y) < 1.25) {
+              f.atkDidHit = true;
+              const dmg = Math.round(def.stats.heavyDmg * 1.15);
+              this.applyHit(f, other, dmg, true, '¡PA’L CIELO! 🚀');
+              const pctBoost = m.isSmash ? other.damagePercent * 0.15 : 0;
+              other.vx = f.facing * (3.2 + pctBoost * 0.25);
+              other.vy = 21.5 + pctBoost * 0.85; // Sky-high vertical launcher!
+              other.grounded = false;
+              other.hurtTimer = 0.58;
+              other.ragdollSpin = f.facing * 14;
+              f.vx *= 0.35; // Slight hitstop recoil on the slider
+              break;
+            }
+          }
+        }
+      } else {
+        const isHeavy = f.atkType === 'heavy';
+        const activeWin = isHeavy ? 0.22 : 0.12;
+        if (!f.atkDidHit && f.atkTimer <= activeWin && f.atkType !== 'special' && f.atkType !== 'upB') {
+          const contactX = f.x + f.facing * (isHeavy ? 0.95 : 0.80);
+          for (const other of this.fighters) {
+            if (other.id === f.id || !other.alive || other.invulnTimer > 0) continue;
+            if (m.hasTeams && other.team === f.team) continue;
+            const dy = other.y - f.y;
+            const hitFront = Math.abs(other.x - contactX) < 0.92 && Math.abs(dy) < 1.25;
+            const hitAbove = Math.abs(other.x - f.x) < 1.05 && dy >= 0.35 && dy < 1.85;
+            if (hitFront || hitAbove) {
+              f.atkDidHit = true;
+              const base = isHeavy ? def.stats.heavyDmg : def.stats.fastDmg;
+              this.applyHit(f, other, base, isHeavy, hitAbove && !hitFront ? '¡ARRIBA! ⬆️' : undefined);
+              if (hitAbove && !hitFront) other.vy = Math.max(other.vy, 12.5);
+              break;
+            }
           }
         }
       }
       if (f.atkTimer <= 0) f.atkType = null;
     }
 
-    // Determine animation state (rich 12-state animation machine!)
+    // Determine animation state (rich 14-state animation machine!)
     if (!f.alive) f.anim = 'KO';
     else if (f.hurtTimer > 0) f.anim = 'Hurt';
     else if (f.atkTimer > 0) {
-      f.anim = f.atkType === 'special' ? 'Special' : f.atkType === 'heavy' ? 'AttackHeavy' : 'AttackFast';
+      f.anim =
+        f.atkType === 'special' ? 'Special'
+        : f.atkType === 'upB' ? 'UpB'
+        : f.atkType === 'downB' ? 'DownB'
+        : f.atkType === 'heavy' ? 'AttackHeavy'
+        : 'AttackFast';
     } else if (f.blocking) f.anim = 'Block';
     else if (f.dashTimer > 0) f.anim = 'Dash';
     else if (f.tauntTimer > 0) f.anim = 'Victory';
@@ -615,6 +657,71 @@ export class CombatEngine {
     this.audio.hitHeavy(target.x);
     this.hooks.onHit(f, target, dmg, true, throwOut ? '¡PA’ FUERA! 💪' : '¡PA’L CIELO! 🚀');
     if (!this.mode.isSmash && target.hp <= 0) this.applyKO(target, f);
+  }
+
+  private startDownBSlideKick(f: FighterState, speed: number) {
+    f.atkType = 'downB';
+    f.atkTimer = 0.38;
+    f.atkCooldown = 0.56;
+    f.atkDidHit = false;
+    f.blocking = false;
+    f.vx = f.facing * Math.max(15.5, speed * 1.95);
+    if (f.grounded) f.vy = 0;
+    f.squashY = 0.78;
+    this.audio.dash(f.x);
+  }
+
+  public triggerUpB(f: FighterState) {
+    const def = getCharacter(f.characterId);
+    f.atkType = 'upB';
+    f.atkTimer = 0.44;
+    f.atkCooldown = 0.68;
+    f.atkDidHit = true;
+    f.squashY = 1.18;
+    this.audio.special(f.x);
+
+    // Unique per-character homing speed & color
+    const homingColors: Record<CharacterId, string> = {
+      emil: '#fde047',
+      jariko: '#fb923c',
+      chichi: '#ef4444',
+      melo: '#facc15',
+      boby: '#38bdf8',
+      rana: '#4ade80',
+      lola: '#f472b6',
+      michi: '#c084fc'
+    };
+    const homingSpeeds: Record<CharacterId, number> = {
+      emil: 13.5,
+      jariko: 15.0,
+      chichi: 14.2,
+      melo: 11.8,
+      boby: 13.2,
+      rana: 12.6,
+      lola: 12.8,
+      michi: 16.0
+    };
+
+    this.projectiles.push({
+      id: `p_${this.idSeq++}`,
+      ownerId: f.id,
+      characterId: f.characterId,
+      team: f.team,
+      kind: 'homing',
+      homing: true,
+      homingSpeed: homingSpeeds[f.characterId] || 13.5,
+      x: f.x + f.facing * 0.65,
+      y: f.y + 1.55,
+      z: f.z,
+      vx: f.facing * 5.2,
+      vy: 8.8,
+      radius: 0.72,
+      dmg: Math.round(def.stats.heavyDmg * 1.1),
+      knockback: 13,
+      life: 2.8,
+      maxLife: 2.8,
+      color: homingColors[f.characterId] || def.accentColor
+    });
   }
 
   private startMelee(f: FighterState, kind: 'fast' | 'heavy') {
@@ -851,6 +958,35 @@ export class CombatEngine {
       p.life -= dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (p.homing) {
+        // Seek nearest living opponent!
+        let target: FighterState | null = null;
+        let bestD = Infinity;
+        for (const o of this.fighters) {
+          if (o.id === p.ownerId || !o.alive) continue;
+          if (this.mode.hasTeams && o.team === p.team) continue;
+          const d = Math.hypot(o.x - p.x, (o.y + 0.9) - p.y);
+          if (d < bestD) {
+            bestD = d;
+            target = o;
+          }
+        }
+        if (target) {
+          const dx = target.x - p.x;
+          const dy = (target.y + 0.9) - p.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const spd = p.homingSpeed || 13.5;
+          const desiredVx = (dx / len) * spd;
+          const desiredVy = (dy / len) * spd;
+          const turn = Math.min(1, dt * 6.8);
+          p.vx += (desiredVx - p.vx) * turn;
+          p.vy += (desiredVy - p.vy) * turn;
+          // Normalize velocity to maintain crisp chasing speed
+          const curLen = Math.hypot(p.vx, p.vy) || 1;
+          p.vx = (p.vx / curLen) * spd;
+          p.vy = (p.vy / curLen) * spd;
+        }
+      }
       if (p.kind === 'cheese') p.vy -= 4.5 * dt;
       // Boby's boomerang bone curves back!
       if (p.kind === 'bone') {
@@ -877,7 +1013,12 @@ export class CombatEngine {
         if (this.mode.hasTeams && t.team === p.team) continue;
         if (Math.abs(t.x - p.x) < p.radius + 0.65 && Math.abs((t.y + 0.9) - p.y) < p.radius + 0.9) {
           const isTongue = p.kind === 'tongue';
-          this.applyHit(owner, t, p.dmg, true, isTongue ? '¡PA’CÁ! 🐸' : '¡ESPECIAL! ⚡', isTongue);
+          const word = isTongue
+            ? '¡PA’CÁ! 🐸'
+            : p.kind === 'homing'
+              ? `¡${getCharacter(p.characterId).homingName.toUpperCase()}!`
+              : '¡ESPECIAL! ⚡';
+          this.applyHit(owner, t, p.dmg, true, word, isTongue);
           if (p.kind !== 'bone' && p.kind !== 'shockwave') {
             this.projectiles.splice(i, 1);
           } else {
@@ -996,7 +1137,7 @@ export class CombatEngine {
     if (!mem) {
       mem = {
         timer: 0,
-        input: { moveX: 0, jump: false, jumpPressed: false, block: false, attackFast: false, attackHeavy: false, special: false, weapon: false, dash: false, grab: false, taunt: false }
+        input: { moveX: 0, moveY: 0, jump: false, jumpPressed: false, block: false, attackFast: false, attackHeavy: false, special: false, weapon: false, dash: false, grab: false, taunt: false }
       };
       this.aiMemory.set(bot.id, mem);
     }

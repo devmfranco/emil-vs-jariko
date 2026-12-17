@@ -522,9 +522,9 @@ export class SceneManager {
       if (f.alive && f.hurtTimer > 0 && speedMag > 8.5 && Math.random() < 0.78) {
         this.spawnSmokePuff(f.x, f.y + 0.85, f.z - 0.1, 0.36 + Math.min(0.28, speedMag * 0.014));
       }
-      // Crisp dash dust puffs on ground!
-      if (f.alive && f.dashTimer > 0 && Math.random() < 0.65) {
-        this.spawnSmokePuff(f.x - f.facing * 0.4, f.y + 0.2, f.z, 0.28);
+      // Crisp dash & Down+B slide-kick dust puffs on ground!
+      if (f.alive && (f.dashTimer > 0 || f.anim === 'DownB') && Math.random() < 0.72) {
+        this.spawnSmokePuff(f.x - f.facing * 0.4, f.y + 0.2, f.z, 0.30);
       }
 
       // Spin wheelchair wheels when moving!
@@ -661,6 +661,107 @@ export class SceneManager {
     const shiny = (hex: string | number, emHex: string | number, emInt = 0.85) =>
       new THREE.MeshStandardMaterial({ color: hex, emissive: emHex, emissiveIntensity: emInt, roughness: 0.2 });
 
+    // 8 UNIQUE 3D HOMING ATTACKS (B + Palanca Arriba)!
+    if (p.kind === 'homing') {
+      switch (p.characterId) {
+        case 'emil': {
+          // Cheese Missile Wedge with rocket fins!
+          const body = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.15, 3), shiny('#fde047', '#eab308', 0.9));
+          body.rotation.z = -Math.PI / 2;
+          g.add(body);
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.75, 0.08), glow('#dc2626'));
+          fin.position.x = -0.45;
+          g.add(fin);
+          break;
+        }
+        case 'jariko': {
+          // Blazing Feathered Sky-Dart!
+          const dart = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.35, 6), shiny('#fb923c', '#f97316', 1.2));
+          dart.rotation.z = -Math.PI / 2;
+          g.add(dart);
+          const wing1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.75), glow('#fde047'));
+          wing1.position.x = -0.25;
+          g.add(wing1);
+          break;
+        }
+        case 'chichi': {
+          // Flaming Golden Rooster Spur-Comet!
+          const spur = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.2, 8), shiny('#facc15', '#ef4444', 1.25));
+          spur.rotation.z = -Math.PI / 2;
+          g.add(spur);
+          const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), glow('#ef4444', 0.85));
+          flame.position.x = -0.5;
+          g.add(flame);
+          break;
+        }
+        case 'melo': {
+          // Golden-Purple Twin-Horn Sonic Boomerang!
+          const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.95, 7), shiny('#facc15', '#eab308', 1.0));
+          h1.position.set(0.1, 0.32, 0);
+          h1.rotation.z = -0.9;
+          g.add(h1);
+          const h2 = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.95, 7), shiny('#facc15', '#eab308', 1.0));
+          h2.position.set(0.1, -0.32, 0);
+          h2.rotation.z = -2.24;
+          g.add(h2);
+          const core = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), glow('#a855f7'));
+          g.add(core);
+          break;
+        }
+        case 'boby': {
+          // Electric Cyan Plasma Bone!
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.95, 8), shiny('#ffffff', '#38bdf8', 1.1));
+          shaft.rotation.z = Math.PI / 2;
+          g.add(shaft);
+          for (const sx of [-0.48, 0.48]) {
+            for (const sy of [-0.15, 0.15]) {
+              const k = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 8), shiny('#ffffff', '#38bdf8', 1.1));
+              k.position.set(sx, sy, 0);
+              g.add(k);
+            }
+          }
+          break;
+        }
+        case 'rana': {
+          // Toxic Acid Bubble Cluster!
+          const mainB = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 12), shiny('#4ade80', '#22c55e', 1.15));
+          g.add(mainB);
+          const sub1 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), glow('#a855f7', 0.9));
+          sub1.position.set(-0.35, 0.24, 0.15);
+          g.add(sub1);
+          const sub2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), glow('#a3e635', 0.9));
+          sub2.position.set(-0.32, -0.22, -0.15);
+          g.add(sub2);
+          break;
+        }
+        case 'lola': {
+          // Fiery Tropical Mango Bomb!
+          const mango = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 12), shiny('#f59e0b', '#ec4899', 0.95));
+          mango.scale.set(1.25, 0.92, 0.92);
+          g.add(mango);
+          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45, 5), glow('#10b981'));
+          leaf.position.set(-0.45, 0.25, 0);
+          leaf.rotation.z = 0.8;
+          g.add(leaf);
+          break;
+        }
+        case 'michi': {
+          // 4-Bladed Spinning Street Ninja Shuriken!
+          for (let i = 0; i < 4; i++) {
+            const blade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.65, 4), shiny('#e2e8f0', '#c084fc', 1.1));
+            const a = (i * Math.PI) / 2;
+            blade.position.set(Math.cos(a) * 0.34, Math.sin(a) * 0.34, 0);
+            blade.rotation.z = a - Math.PI / 2;
+            g.add(blade);
+          }
+          const hub = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), glow('#facc15'));
+          g.add(hub);
+          break;
+        }
+      }
+      return g;
+    }
+
     if (p.characterId === 'emil' || p.kind === 'cheese') {
       // Giant glowing radioactive cheese wedge + orbiting toxic rings!
       const wedge = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.05, 3), shiny('#fde047', '#eab308', 0.7));
@@ -779,7 +880,13 @@ export class SceneManager {
         this.spawnParticles(p.x, p.y, p.z, p.color, 2, 3.5);
       }
 
-      if (p.characterId === 'boby' || p.characterId === 'emil') {
+      if (p.kind === 'homing') {
+        if (p.characterId === 'michi' || p.characterId === 'boby' || p.characterId === 'melo' || p.characterId === 'lola') {
+          obj.rotation.z += dt * 18;
+        } else {
+          obj.rotation.z = Math.atan2(p.vy, p.vx);
+        }
+      } else if (p.characterId === 'boby' || p.characterId === 'emil') {
         obj.rotation.z += dt * 14;
       } else if (p.characterId === 'chichi') {
         obj.rotation.y += dt * 18;
