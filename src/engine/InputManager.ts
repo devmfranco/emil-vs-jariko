@@ -124,6 +124,7 @@ export class InputManager {
   private bufferWindow = 0.14;
   private bufferTimes: Partial<Record<ActionName, number>> = {};
   private simTime = 0;
+  private prevPauseHeld = false;
 
   // Rebinding capture state
   private captureAction: ActionName | null = null;
@@ -435,6 +436,19 @@ export class InputManager {
 
   public clearBuffers() {
     this.bufferTimes = {};
+  }
+
+  /** Rising-edge Start / Options / + / Escape / P pause trigger */
+  public pollPausePressed(): boolean {
+    if (this.captureAction) return false;
+    const typing = document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'SELECT';
+    const pad = this.getFirstGamepad();
+    const padStart = !!(pad && (pad.buttons[9]?.pressed || pad.buttons[8]?.pressed));
+    const kbPause = !typing && (this.keys.has('Escape') || this.keys.has('KeyP') || this.keys.has('Pause'));
+    const held = padStart || kbPause;
+    const pressed = held && !this.prevPauseHeld;
+    this.prevPauseHeld = held;
+    return pressed;
   }
 
   /** Optional local Player 2 keyboard controls (Arrows + J/K/L/U) */

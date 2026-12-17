@@ -30,6 +30,7 @@
           </div>
           <div id="timer-box" class="comic-font">120</div>
           <div class="hud-right-btns">
+            <button id="btn-pause-hud" class="mini-btn" title="Pausar (Start / Esc)">⏸</button>
             <button id="btn-fullscreen-hud" class="mini-btn" title="Pantalla completa">⛶</button>
             <button id="btn-toggle-touch" class="mini-btn" title="Botones táctiles">Táctil</button>
             <button id="btn-controls-hud" class="mini-btn" title="Controles y audio">Controles</button>
@@ -240,6 +241,25 @@
           <div class="controls-row" style="justify-content:flex-end;margin-top:10px;">
             <button id="btn-reset-bindings" class="arcade-btn btn-slate" style="font-size:16px;padding:7px 12px;">Restaurar</button>
             <button id="btn-save-controls" class="arcade-btn btn-green" style="font-size:16px;padding:7px 16px;">Listo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL DE PAUSA (START / OPTIONS / ESC) -->
+      <div id="pause-modal" class="overlay centered hidden" style="z-index:58;">
+        <div class="panel-card" style="max-width:380px;text-align:center;">
+          <div class="comic-font" style="font-size:38px;color:var(--crimson);margin-bottom:2px;">⏸ PAUSA</div>
+          <div id="pause-online-note" class="mode-desc-box hidden" style="margin-bottom:8px;font-weight:800;">
+            Partida online: el combate continúa en vivo mientras ves el menú.
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <button id="btn-pause-resume" class="arcade-btn btn-green" style="font-size:20px;padding:10px;">▶ Continuar</button>
+            <button id="btn-pause-controls" class="arcade-btn btn-blue" style="font-size:18px;padding:9px;">🎮 Controles y Audio</button>
+            <button id="btn-pause-restart" class="arcade-btn btn-mango" style="font-size:18px;padding:9px;color:var(--ink);">🔄 Reiniciar Pelea</button>
+            <button id="btn-pause-menu" class="arcade-btn btn-slate" style="font-size:18px;padding:9px;">🏠 Salir al Menú</button>
+          </div>
+          <div style="font-size:12px;font-weight:800;opacity:0.75;margin-top:8px;">
+            Presiona START / OPTIONS / ESC para volver
           </div>
         </div>
       </div>

@@ -923,7 +923,22 @@ $('btn-rematch').onclick = () => {
   }
 };
 
+let isPaused = false;
+function setPaused(paused: boolean) {
+  if (appScreen !== 'playing') {
+    isPaused = false;
+    $('pause-modal').classList.add('hidden');
+    return;
+  }
+  isPaused = paused;
+  $('pause-modal').classList.toggle('hidden', !isPaused);
+  $('pause-online-note').classList.toggle('hidden', matchType !== 'online');
+  audio.uiClick();
+}
+
 function exitToMenu() {
+  isPaused = false;
+  $('pause-modal').classList.add('hidden');
   combat.running = false;
   audio.stopMusic();
   if (matchType === 'online') {
@@ -934,6 +949,14 @@ function exitToMenu() {
 
 $('btn-victory-menu').onclick = exitToMenu;
 $('btn-menu-hud').onclick = exitToMenu;
+$('btn-pause-hud').onclick = () => setPaused(!isPaused);
+$('btn-pause-resume').onclick = () => setPaused(false);
+$('btn-pause-controls').onclick = () => openControls();
+$('btn-pause-restart').onclick = () => {
+  setPaused(false);
+  $('btn-rematch').click();
+};
+$('btn-pause-menu').onclick = exitToMenu;
 
 $('btn-toggle-touch').onclick = () => {
   touchOverlay.classList.toggle('hidden');
@@ -1062,7 +1085,16 @@ sceneMgr.renderer.setAnimationLoop((now) => {
   const p1Input = input.poll(realDt);
   const p2Input = matchType === 'local2p' ? input.pollLocalP2() : null;
 
-  if (appScreen === 'playing' && combat.running) {
+  if (input.pollPausePressed() && appScreen === 'playing' && combat.running) {
+    if (!$('controls-modal').classList.contains('hidden')) {
+      closeControls();
+    } else {
+      setPaused(!isPaused);
+    }
+  }
+
+  const simFrozen = isPaused && matchType !== 'online';
+  if (appScreen === 'playing' && combat.running && !simFrozen) {
     combat.update(realDt, p1Input, p2Input, matchType === 'online', net.isHost());
     sceneMgr.syncFighters(combat.fighters, combat.mode, realDt);
     sceneMgr.syncProjectiles(combat.projectiles, realDt);
@@ -1116,7 +1148,8 @@ sceneMgr.renderer.setAnimationLoop((now) => {
     }
   }
 
-  sceneMgr.updateAndRender(combat.fighters, realDt, realDt);
+  const renderDt = simFrozen ? 0 : realDt;
+  sceneMgr.updateAndRender(combat.fighters, renderDt, renderDt);
 });
 
 window.addEventListener('resize', () => sceneMgr.resize());
