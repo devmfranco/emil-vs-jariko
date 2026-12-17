@@ -289,6 +289,12 @@ export class CombatEngine {
       if (!f.alive) {
         f.anim = 'KO';
         f.ragdollSpin += (0 - f.ragdollSpin) * Math.min(1, dt * 5);
+        // Keep gravity on KO'd fighters so they never freeze floating in mid-air!
+        if (f.y > 0) {
+          f.vy -= BASE_GRAVITY * dt;
+          f.y = Math.max(0, f.y + f.vy * dt);
+          if (f.y <= 0) f.vy = 0;
+        }
         continue;
       }
 
@@ -528,7 +534,7 @@ export class CombatEngine {
     f.x += f.vx * dt;
     f.y += f.vy * dt;
 
-    const maxJumps = m.hasWheelchairs ? 1 : (f.characterId === 'jariko' ? 3 : 2);
+    const maxJumps = m.hasWheelchairs ? 2 : (f.characterId === 'jariko' ? 3 : 2);
     let landed = false;
 
     // Pass-through floating Smash platforms!
@@ -1020,6 +1026,22 @@ export class CombatEngine {
 
   public applyKO(victim: FighterState, killer: FighterState | null) {
     if (!victim.alive) return;
+    // Release any active grab cleanly so nobody stays stuck!
+    if (victim.grabTargetId) {
+      const held = this.getFighter(victim.grabTargetId);
+      if (held) held.grabbedById = null;
+      victim.grabTargetId = null;
+      victim.grabTimer = 0;
+    }
+    if (victim.grabbedById) {
+      const holder = this.getFighter(victim.grabbedById);
+      if (holder && holder.grabTargetId === victim.id) {
+        holder.grabTargetId = null;
+        holder.grabTimer = 0;
+      }
+      victim.grabbedById = null;
+    }
+
     victim.deaths++;
     if (killer && killer.id !== victim.id) {
       killer.koCount++;
@@ -1027,17 +1049,21 @@ export class CombatEngine {
     this.audio.ko();
     this.hooks.onKO(victim, killer);
 
-    // Smash Bros Stock respawn!
-    if (this.mode.isSmash && victim.stocks > 1) {
+    // Stock respawn (Smash Bros, Modo Inválidos, or any multi-stock mode!)
+    if (victim.stocks > 1) {
       victim.stocks--;
+      victim.hp = victim.maxHp;
       victim.damagePercent = 0;
       victim.x = (Math.random() - 0.5) * 6;
       victim.y = 8.5;
       victim.vx = 0;
       victim.vy = 0;
+      victim.ragdollSpin = 0;
+      victim.weaponCharge = 0;
+      victim.weaponSwingTimer = 0;
       victim.invulnTimer = 2.2;
       victim.hurtTimer = 0;
-      victim.jumpsLeft = victim.characterId === 'jariko' ? 3 : 2;
+      victim.jumpsLeft = this.mode.hasWheelchairs ? 2 : (victim.characterId === 'jariko' ? 3 : 2);
       return;
     }
 
@@ -1334,7 +1360,15 @@ export class CombatEngine {
       if (t1.length === 0 || t2.length === 0) {
         this.finishMatch();
       }
-    } else if (alive.length <= 1 && this.fighters.length > 1) {
+      return;
+    }
+    if (alive.length <= 1 && this.fighters.length > 1) {
+      this.finishMatch();
+      return;
+    }
+    // In solo vs CPU matches, if the human player is completely eliminated, finish immediately instead of making them watch bots!
+    const humans = this.fighters.filter((f) => !f.isBot);
+    if (humans.length === 1 && !humans[0].alive) {
       this.finishMatch();
     }
   }
