@@ -478,35 +478,19 @@ export class CombatEngine {
       if (f.hp <= 0) this.applyKO(f, null);
     }
 
-    // Rising Jump / Double-Jump Upward Hit (hits rivals directly above you like Smash Up-Air/Rising Flip!)
-    if (!f.grounded && f.vy > 6.5 && f.hurtTimer <= 0) {
-      for (const other of this.fighters) {
-        if (other.id === f.id || !other.alive || other.invulnTimer > 0 || other.hurtTimer > 0) continue;
-        if (m.hasTeams && other.team === f.team) continue;
-        const dy = other.y - f.y;
-        if (Math.abs(other.x - f.x) < 1.5 && dy > 0.35 && dy < 2.35) {
-          const base = f.flipAngle !== 0 ? 11 : 7;
-          this.applyHit(f, other, base, f.flipAngle !== 0, '¡ARRIBA! ⬆️');
-          other.vy = Math.max(other.vy, 11.5);
-          break;
-        }
-      }
-    }
-
-    // Active melee hit window (supports horizontal + upward air-juggle hits!)
+    // Active melee hit window — true physical body contact (button-triggered only!)
     if (f.atkTimer > 0) {
       f.atkTimer -= dt;
       const isHeavy = f.atkType === 'heavy';
       const activeWin = isHeavy ? 0.22 : 0.12;
       if (!f.atkDidHit && f.atkTimer <= activeWin && f.atkType !== 'special') {
-        const reach = def.stats.reach * (isHeavy ? 1.18 : 1.0);
-        const hitX = f.x + f.facing * (reach * 0.72);
+        const contactX = f.x + f.facing * (isHeavy ? 0.95 : 0.80);
         for (const other of this.fighters) {
           if (other.id === f.id || !other.alive || other.invulnTimer > 0) continue;
           if (m.hasTeams && other.team === f.team) continue;
           const dy = other.y - f.y;
-          const hitFront = Math.abs(other.x - hitX) < reach * 0.65 && Math.abs(dy) < 1.65;
-          const hitAbove = Math.abs(other.x - f.x) < reach * 0.85 && dy >= 0.2 && dy < 2.65;
+          const hitFront = Math.abs(other.x - contactX) < 0.92 && Math.abs(dy) < 1.25;
+          const hitAbove = Math.abs(other.x - f.x) < 1.05 && dy >= 0.35 && dy < 1.85;
           if (hitFront || hitAbove) {
             f.atkDidHit = true;
             const base = isHeavy ? def.stats.heavyDmg : def.stats.fastDmg;
@@ -592,6 +576,8 @@ export class CombatEngine {
       f.atkTimer = 0.30 * speedFactor;
       f.atkCooldown = 0.44 * speedFactor;
     }
+    // Forward lunge step so fist/foot physically makes body contact!
+    f.vx += f.facing * (kind === 'heavy' ? 3.2 : 2.0);
     this.audio.swing(f.x);
   }
 

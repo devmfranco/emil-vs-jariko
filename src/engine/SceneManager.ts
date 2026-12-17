@@ -545,13 +545,11 @@ export class SceneManager {
     }
   }
 
-  /** Smash Ultimate Red-Lightning Kill-Spark on devastating high-% hits! */
+  /** Smash Ultimate Red-Lightning Kill-Spark on devastating high-% hits (sparks only, no rings) */
   public spawnKillSpark(x: number, y: number, z: number) {
-    this.spawnShockwave(x, y, z, '#ef4444', 5.8, 0);
-    this.spawnShockwave(x, y, z, '#111111', 4.6, 0);
-    this.spawnShockwave(x, y, z, '#facc15', 3.4, Math.PI / 2);
-    this.spawnParticles(x, y, z, '#ef4444', 32, 16);
-    this.spawnParticles(x, y, z, '#111111', 18, 14);
+    this.spawnParticles(x, y, z, '#ef4444', 34, 16);
+    this.spawnParticles(x, y, z, '#facc15', 20, 14);
+    this.spawnParticles(x, y, z, '#111111', 14, 12);
   }
 
   /** Smash Bros Giant Blast-Zone K.O. Pillar Explosion from stage edge! */
@@ -595,26 +593,9 @@ export class SceneManager {
     });
   }
 
-  /** Spawns an expanding glowing 3D MUGEN/Smash shockwave ring */
-  public spawnShockwave(x: number, y: number, z: number, colorHex: string, maxScale = 3.2, tiltX = 0) {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.65, 0.14, 10, 24),
-      new THREE.MeshBasicMaterial({
-        color: colorHex,
-        transparent: true,
-        opacity: 0.92
-      })
-    );
-    ring.position.set(x, y, z);
-    ring.rotation.x = tiltX;
-    this.scene.add(ring);
-    this.shockwaves.push({
-      mesh: ring,
-      life: 0.34,
-      maxLife: 0.34,
-      maxScale,
-      spin: (Math.random() - 0.5) * 8
-    });
+  /** Contact spark burst (clean particles, no floating torus circle!) */
+  public spawnShockwave(x: number, y: number, z: number, colorHex: string, maxScale = 3.2, _tiltX = 0) {
+    this.spawnParticles(x, y, z, colorHex, Math.round(6 + maxScale * 3), 6 + maxScale * 2);
   }
 
   /** Dramatic character-specific 3D Special burst VFX right when Special fires! */

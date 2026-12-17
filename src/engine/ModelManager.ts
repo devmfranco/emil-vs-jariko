@@ -148,18 +148,11 @@ export class ModelManager {
     beastRoot.visible = false;
     modelGroup.add(beastRoot);
 
-    // Glowing GIANT Smash-Ultimate style sweeping Melee Slash Crescent!
+    // Keep slashMesh hidden — user prefers clean physical contact without floating rings
     const slashMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(1.32, 0.24, 10, 24, Math.PI * 1.15),
-      new THREE.MeshBasicMaterial({
-        color: '#fde047',
-        transparent: true,
-        opacity: 0.94,
-        side: THREE.DoubleSide
-      })
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({ visible: false })
     );
-    slashMesh.position.set(0.62, 0.95, 0);
-    slashMesh.rotation.z = -Math.PI * 0.55;
     slashMesh.visible = false;
     modelGroup.add(slashMesh);
 

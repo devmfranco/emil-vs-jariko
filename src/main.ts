@@ -134,7 +134,7 @@ const combat = new CombatEngine(audio, {
   onIntroStep: (label) => {
     showSuperBanner(label, '#0b4da2');
     for (const f of combat.fighters) {
-      if (f.y <= 0.1) sceneMgr.spawnShockwave(f.x, 0.1, f.z, '#facc15', 2.2, Math.PI / 2);
+      if (f.y <= 0.1) sceneMgr.spawnSmokePuff(f.x, 0.2, f.z, 0.45);
     }
   },
   onKO: (victim, killer) => {
