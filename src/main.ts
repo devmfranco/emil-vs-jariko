@@ -480,6 +480,7 @@ input.setDeviceChangeListener(() => {
 // =========================================================================
 function showScreen(screen: 'title' | 'lobby' | 'playing' | 'victory') {
   appScreen = screen;
+  document.body.classList.toggle('in-match', screen === 'playing');
   $('title-screen').classList.toggle('hidden', screen !== 'title');
   $('lobby-screen').classList.toggle('hidden', screen !== 'lobby');
   $('victory-screen').classList.toggle('hidden', screen !== 'victory');
@@ -488,7 +489,15 @@ function showScreen(screen: 'title' | 'lobby' | 'playing' | 'victory') {
 
   const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 920;
   $('touch-overlay').classList.toggle('hidden', screen !== 'playing' || !isTouchDevice);
-  window.setTimeout(() => sceneMgr.resize(), 20);
+
+  // Auto-enter true fullscreen + landscape lock on mobile when starting a match!
+  if (screen === 'playing' && isTouchDevice && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().then(() => {
+      const orient = screen.orientation as unknown as { lock?: (mode: string) => Promise<void> };
+      orient?.lock?.('landscape').catch(() => {});
+    }).catch(() => {});
+  }
+  window.setTimeout(() => sceneMgr.resize(), 40);
 }
 
 function buildMatchHUD() {

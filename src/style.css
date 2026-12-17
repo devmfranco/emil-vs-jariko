@@ -29,12 +29,15 @@ html, body {
   background: var(--asphalt);
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   color: var(--ink);
+  overscroll-behavior: none;
 }
 
 #app {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -60,19 +63,28 @@ html, body {
 
 #rotate-hint {
   display: none;
+  position: fixed;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
   background: var(--mango);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   text-align: center;
-  padding: 4px 10px;
-  border-bottom: 3px solid var(--ink);
-  flex-shrink: 0;
-  z-index: 50;
+  padding: 3px 10px;
+  border: 2px solid var(--ink);
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0.92;
 }
 
 @media (max-width: 720px) and (orientation: portrait) {
   #rotate-hint { display: block; }
+}
+
+body.in-match #rotate-hint {
+  display: none !important;
 }
 
 #stage-wrap {

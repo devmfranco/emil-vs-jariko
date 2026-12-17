@@ -916,22 +916,25 @@ export class SceneManager {
         if (f.y > maxY) maxY = f.y;
       }
     }
-    const centerX = Math.max(-7, Math.min(7, (minX + maxX) * 0.5));
-    const centerY = Math.max(1.3, Math.min(5.2, (minY + maxY) * 0.5 + 1.25));
-    const spanX = Math.max(6.8, maxX - minX + 4.8);
-    const aspect = Math.max(0.65, this.camera.aspect);
-    const isMobileViewport = window.innerWidth <= 920 || window.innerHeight <= 520;
-    const zoomFactor = isMobileViewport ? 0.72 : 0.86;
-    const minZ = isMobileViewport ? 9.8 : 11.8;
-    const maxZ = isMobileViewport ? 20.5 : 24.5;
-    const targetZ = Math.max(minZ, Math.min(maxZ, (spanX / aspect) * zoomFactor + (isMobileViewport ? 3.8 : 5.0)));
+    const centerX = Math.max(-7.5, Math.min(7.5, (minX + maxX) * 0.5));
+    const centerY = Math.max(1.1, Math.min(4.8, (minY + maxY) * 0.5 + 1.15));
+    const isMobileViewport = window.innerWidth <= 940 || window.innerHeight <= 540;
+    const isPortrait = this.camera.aspect < 1.0;
 
-    const lerp = Math.min(1, realDt * 5.5);
+    // Tighter, punchier Smash-style framing on phones so fighters fill the screen!
+    const spanX = Math.max(isMobileViewport ? 4.8 : 6.8, maxX - minX + (isMobileViewport ? 3.2 : 4.8));
+    const aspect = Math.max(0.75, this.camera.aspect);
+    const zoomFactor = isMobileViewport ? (isPortrait ? 0.52 : 0.62) : 0.84;
+    const minZ = isMobileViewport ? 6.6 : 11.2;
+    const maxZ = isMobileViewport ? 14.2 : 23.5;
+    const targetZ = Math.max(minZ, Math.min(maxZ, (spanX / aspect) * zoomFactor + (isMobileViewport ? 2.4 : 4.6)));
+
+    const lerp = Math.min(1, realDt * 6.0);
     this.camPos.x += (centerX - this.camPos.x) * lerp;
-    this.camPos.y += (centerY + 2.4 - this.camPos.y) * lerp;
+    this.camPos.y += (centerY + (isMobileViewport ? 1.75 : 2.3) - this.camPos.y) * lerp;
     this.camPos.z += (targetZ - this.camPos.z) * lerp;
     this.camLook.x += (centerX - this.camLook.x) * lerp;
-    this.camLook.y += (centerY - 0.1 - this.camLook.y) * lerp;
+    this.camLook.y += (centerY - (isMobileViewport ? 0.05 : 0.1) - this.camLook.y) * lerp;
 
     // Trauma-based camera shake (decays in real time even during hit-stop)
     let shakeX = 0, shakeY = 0;
