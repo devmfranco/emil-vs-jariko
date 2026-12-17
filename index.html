@@ -3,1914 +3,253 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Emil vs Jariko - Pelea Flash Online</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: #0f172a;
-      font-family: 'Trebuchet MS', system-ui, -apple-system, sans-serif;
-      color: #fff;
-    }
-
-    #app {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      background: #111827;
-      overflow: hidden;
-    }
-
-    .comic-font {
-      font-family: Impact, 'Arial Black', 'Trebuchet MS', sans-serif;
-      letter-spacing: 0.04em;
-    }
-
-    .text-stroke {
-      text-shadow:
-        -2px -2px 0 #000,
-         2px -2px 0 #000,
-        -2px  2px 0 #000,
-         2px  2px 0 #000,
-         0px  4px 0 #000;
-    }
-
-    /* Aviso sutil de orientación vertical */
-    #rotate-hint {
-      display: none;
-      background: #facc15;
-      color: #111;
-      font-size: 11px;
-      font-weight: 900;
-      text-align: center;
-      padding: 4px 8px;
-      border-bottom: 2px solid #000;
-      flex-shrink: 0;
-    }
-
-    @media (max-width: 720px) and (orientation: portrait) {
-      #rotate-hint {
-        display: block;
-      }
-    }
-
-    /* Escenario Canvas */
-    #canvas-wrap {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      min-height: 200px;
-      overflow: hidden;
-      background: #38bdf8;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* HUD Superior */
-    #hud {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 15;
-      padding: 6px 10px 4px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      pointer-events: none;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.68), rgba(0,0,0,0));
-    }
-
-    .hud-side {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .hud-name-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2px;
-      gap: 4px;
-    }
-
-    .hud-name {
-      font-size: clamp(12px, 2.2vw, 20px);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .hp-bg {
-      width: 100%;
-      height: clamp(14px, 2.8vh, 22px);
-      background: #1f2937;
-      border: 3px solid #000;
-      border-radius: 999px;
-      overflow: hidden;
-      box-shadow: 0 2px 0 rgba(0,0,0,0.8);
-    }
-
-    .hp-fill {
-      height: 100%;
-      width: 100%;
-      transition: width 0.1s ease-out;
-    }
-
-    #p1-hp {
-      background: linear-gradient(90deg, #22c55e, #a3e635, #facc15);
-    }
-
-    #p2-hp {
-      background: linear-gradient(270deg, #ef4444, #f97316, #facc15);
-      margin-left: auto;
-    }
-
-    .sp-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 3px;
-    }
-
-    .sp-bg {
-      flex: 1;
-      height: clamp(8px, 1.5vh, 12px);
-      background: #111827;
-      border: 2px solid #000;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .sp-fill {
-      height: 100%;
-      width: 0%;
-      transition: width 0.12s ease-out;
-    }
-
-    #p1-sp {
-      background: linear-gradient(90deg, #facc15, #4ade80);
-    }
-
-    #p2-sp {
-      background: linear-gradient(270deg, #38bdf8, #fb923c);
-      margin-left: auto;
-    }
-
-    .sp-ready {
-      animation: pulseSp 0.5s ease-in-out infinite alternate;
-    }
-
-    @keyframes pulseSp {
-      from { filter: brightness(1); }
-      to { filter: brightness(1.6); }
-    }
-
-    .sp-tag {
-      font-size: clamp(9px, 1.5vw, 11px);
-      font-weight: 900;
-      background: rgba(0,0,0,0.78);
-      padding: 1px 6px;
-      border-radius: 999px;
-      border: 1.5px solid #000;
-      white-space: nowrap;
-    }
-
-    .hud-center {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      pointer-events: auto;
-    }
-
-    #timer-box {
-      background: #facc15;
-      color: #000;
-      border: 3px solid #000;
-      border-radius: 12px;
-      padding: 2px 12px;
-      font-size: clamp(18px, 3.6vw, 30px);
-      line-height: 1.05;
-      box-shadow: 0 3px 0 #000;
-    }
-
-    .hud-mini-btns {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-    }
-
-    .mini-btn {
-      background: #1e293b;
-      color: #fff;
-      border: 2px solid #000;
-      border-radius: 8px;
-      padding: 2px 7px;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 2px 0 #000;
-    }
-
-    .mini-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 0 0 #000;
-    }
-
-    #room-badge {
-      background: #22c55e;
-      color: #000;
-      border: 2px solid #000;
-      border-radius: 8px;
-      padding: 1px 6px;
-      font-size: 10px;
-      font-weight: 900;
-      display: none;
-    }
-
-    /* Pantallas superpuestas */
-    .overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 30;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      text-align: center;
-      overflow-y: auto;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    #title-screen {
-      background: radial-gradient(circle at center, rgba(56,189,248,0.92) 0%, rgba(15,23,42,0.94) 100%);
-    }
-
-    .logo-wrap {
-      width: 100%;
-      max-width: 440px;
-      animation: floatLogo 2.2s ease-in-out infinite;
-      margin-bottom: 6px;
-    }
-
-    @keyframes floatLogo {
-      0%, 100% { transform: translateY(0) rotate(-1deg); }
-      50% { transform: translateY(-6px) rotate(1deg); }
-    }
-
-    .arcade-btn {
-      font-family: Impact, 'Arial Black', sans-serif;
-      letter-spacing: 0.05em;
-      border: 3px solid #000;
-      border-radius: 14px;
-      box-shadow: 0 5px 0 #000;
-      cursor: pointer;
-      transition: transform 0.07s ease, box-shadow 0.07s ease, filter 0.1s;
-    }
-
-    .arcade-btn:active {
-      transform: translateY(4px);
-      box-shadow: 0 1px 0 #000;
-    }
-
-    .arcade-btn:hover {
-      filter: brightness(1.06);
-    }
-
-    /* Panel de Lobby Online y Modos */
-    .lobby-card {
-      background: rgba(15, 23, 42, 0.85);
-      border: 3px solid #fde047;
-      border-radius: 18px;
-      padding: 12px 14px;
-      width: 100%;
-      max-width: 480px;
-      box-shadow: 0 8px 0 rgba(0,0,0,0.65);
-    }
-
-    .btn-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .join-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    #room-input {
-      flex: 1;
-      text-transform: uppercase;
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 20px;
-      text-align: center;
-      letter-spacing: 0.18em;
-      padding: 7px 10px;
-      border: 3px solid #000;
-      border-radius: 12px;
-      background: #fff;
-      color: #0f172a;
-      outline: none;
-    }
-
-    #online-status {
-      margin-top: 8px;
-      font-size: 13px;
-      font-weight: 800;
-      color: #fde047;
-      background: rgba(0,0,0,0.55);
-      border-radius: 10px;
-      padding: 6px 10px;
-    }
-
-    .room-code-display {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 8px;
-      background: #fde047;
-      color: #000;
-      border: 3px solid #000;
-      border-radius: 12px;
-      padding: 8px 12px;
-    }
-
-    #created-code {
-      font-size: 32px;
-      letter-spacing: 0.18em;
-    }
-
-    /* Toast / Mensaje flotante sin alert() */
-    #toast {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 90;
-      background: #0f172a;
-      color: #fde047;
-      border: 3px solid #fde047;
-      border-radius: 12px;
-      padding: 8px 16px;
-      font-size: 14px;
-      font-weight: 900;
-      box-shadow: 0 6px 0 rgba(0,0,0,0.6);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s;
-    }
-
-    #toast.show {
-      opacity: 1;
-    }
-
-    /* Banner Combo en pantalla */
-    .combo-banner {
-      position: absolute;
-      top: 22%;
-      z-index: 16;
-      pointer-events: none;
-      font-size: clamp(20px, 4vw, 32px);
-      opacity: 0;
-      transform: scale(0.8);
-      transition: opacity 0.14s, transform 0.14s;
-    }
-
-    .combo-banner.show {
-      opacity: 1;
-      transform: scale(1.08);
-    }
-
-    #p1-combo-banner { left: 14px; color: #fde047; }
-    #p2-combo-banner { right: 14px; color: #fb923c; text-align: right; }
-
-    /* Pantalla de K.O. / Victoria */
-    #victory-screen {
-      background: rgba(0, 0, 0, 0.74);
-      backdrop-filter: blur(2px);
-    }
-
-    .victory-card {
-      background: linear-gradient(to bottom, #fde047, #f59e0b);
-      border: 4px solid #000;
-      border-radius: 22px;
-      padding: 16px 20px;
-      width: 100%;
-      max-width: 440px;
-      box-shadow: 0 10px 0 #000;
-      color: #111;
-    }
-
-    .ko-badge {
-      font-size: clamp(34px, 6.5vw, 52px);
-      color: #ef4444;
-      line-height: 1;
-    }
-
-    #winner-title {
-      font-size: clamp(22px, 4.5vw, 34px);
-      margin: 4px 0;
-      color: #000;
-    }
-
-    #winner-phrase {
-      background: #fff;
-      border: 2px solid #000;
-      border-radius: 12px;
-      padding: 6px 10px;
-      font-size: clamp(12px, 2.2vw, 15px);
-      font-weight: 800;
-      margin-bottom: 10px;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
-      text-align: left;
-    }
-
-    .stat-box {
-      background: rgba(255,255,255,0.9);
-      border: 2px solid #000;
-      border-radius: 10px;
-      padding: 6px 8px;
-      font-size: clamp(11px, 1.9vw, 13px);
-      font-weight: 800;
-    }
-
-    /* =====================================================================
-       CONTROLES TÁCTILES GRANDES Y CÓMODOS PARA CELULAR
-       ===================================================================== */
-    #touch-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px 10px;
-      background: #0f172a;
-      border-top: 3px solid #000;
-      touch-action: none;
-      flex-shrink: 0;
-    }
-
-    .touch-cluster {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .t-btn {
-      touch-action: none;
-      border: 3px solid #000;
-      border-radius: 16px;
-      box-shadow: 0 4px 0 #000;
-      font-family: Impact, 'Arial Black', sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      background: #334155;
-      line-height: 1.05;
-      cursor: pointer;
-    }
-
-    .t-btn.active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #000;
-      filter: brightness(1.3);
-    }
-
-    .dpad-btn {
-      width: clamp(54px, 13vw, 72px);
-      height: clamp(52px, 11vh, 66px);
-      font-size: clamp(18px, 4vw, 24px);
-    }
-
-    .act-btn {
-      width: clamp(60px, 15vw, 82px);
-      height: clamp(54px, 11.5vh, 68px);
-      font-size: clamp(11px, 2.5vw, 14px);
-    }
-
-    .act-fast { background: linear-gradient(to bottom, #f87171, #dc2626); }
-    .act-heavy { background: linear-gradient(to bottom, #fb923c, #ea580c); }
-    .act-sp { background: linear-gradient(to bottom, #fef08a, #eab308); color: #000; }
-    .act-sp.ready {
-      animation: pulseSp 0.45s infinite alternate;
-      box-shadow: 0 4px 0 #000, 0 0 16px #fde047;
-    }
-
-    /* Botón de silenciar en portada */
-    #btn-mute-title {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background: #fde047;
-      color: #000;
-      border: 2.5px solid #000;
-      border-radius: 10px;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 3px 0 #000;
-    }
-  </style>
+  <meta name="theme-color" content="#d62828" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Emil vs Jariko 3D — Pelea en el Patio</title>
 </head>
 <body>
   <div id="toast"></div>
 
   <div id="app">
-    <div id="rotate-hint">📱 Tip: Gira el celular en horizontal para botones aún más cómodos</div>
+    <div id="rotate-hint">Gira el celular en horizontal para jugar más cómodo</div>
 
-    <div id="canvas-wrap">
+    <div id="stage-wrap">
       <canvas id="gameCanvas"></canvas>
+      <div id="world-overlay"></div>
 
-      <!-- HUD Superior -->
+      <!-- HUD EN PELEA -->
       <div id="hud" class="hidden">
-        <div class="hud-side">
-          <div class="hud-name-row">
-            <span id="p1-label" class="hud-name comic-font text-stroke" style="color:#fde047;">EMIL (La Rata)</span>
-            <span id="p1-hp-num" class="sp-tag" style="color:#bef264;">100</span>
+        <div class="hud-top-row">
+          <div class="hud-left-badges">
+            <span id="hud-mode-badge" class="pill-badge">Modo Smash Bros</span>
+            <span id="hud-room-badge" class="pill-badge hidden" style="background:var(--palma);color:#fff;">Sala</span>
+            <span id="hud-pad-badge" class="pill-badge hidden" style="background:var(--cobalt);color:#fff;">Mando listo</span>
           </div>
-          <div class="hp-bg"><div id="p1-hp" class="hp-fill"></div></div>
-          <div class="sp-row">
-            <span id="p1-sp-tag" class="sp-tag" style="color:#fde047;">🧀 0%</span>
-            <div class="sp-bg"><div id="p1-sp" class="sp-fill"></div></div>
-          </div>
-        </div>
-
-        <div class="hud-center">
-          <div id="timer-box" class="comic-font">90</div>
-          <div class="hud-mini-btns">
-            <span id="room-badge">SALA</span>
+          <div id="timer-box" class="comic-font">120</div>
+          <div class="hud-right-btns">
+            <button id="btn-toggle-touch" class="mini-btn" title="Botones táctiles">Táctil</button>
+            <button id="btn-controls-hud" class="mini-btn" title="Controles y audio">Controles</button>
             <button id="btn-mute-hud" class="mini-btn" title="Audio">🔊</button>
-            <button id="btn-menu-hud" class="mini-btn" title="Menú">↩</button>
+            <button id="btn-menu-hud" class="mini-btn" title="Salir al menú">Salir</button>
           </div>
         </div>
-
-        <div class="hud-side">
-          <div class="hud-name-row">
-            <span id="p2-hp-num" class="sp-tag" style="color:#fdba74;">100</span>
-            <span id="p2-label" class="hud-name comic-font text-stroke" style="color:#fb923c;">JARIKO (La Cigua)</span>
-          </div>
-          <div class="hp-bg"><div id="p2-hp" class="hp-fill"></div></div>
-          <div class="sp-row">
-            <div class="sp-bg"><div id="p2-sp" class="sp-fill"></div></div>
-            <span id="p2-sp-tag" class="sp-tag" style="color:#7dd3fc;">🪶 0%</span>
-          </div>
-        </div>
+        <div id="hud-fighters"></div>
       </div>
 
-      <!-- Banners de Combo -->
-      <div id="p1-combo-banner" class="combo-banner comic-font text-stroke"></div>
-      <div id="p2-combo-banner" class="combo-banner comic-font text-stroke"></div>
+      <div id="lava-banner" class="comic-font text-stroke hidden">¡El piso es lava! ¡Salta a las plataformas!</div>
 
-      <!-- PANTALLA DE INICIO + LOGO HUMORÍSTICO SVG + LOBBY ONLINE -->
+      <!-- MENÚ PRINCIPAL ESTILO CARTEL DE BOXEO / ARCADE -->
       <div id="title-screen" class="overlay">
-        <button id="btn-mute-title">🔊 Sonido: ON</button>
-
-        <div class="logo-wrap">
-          <svg viewBox="0 0 640 265" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
-            <polygon points="320,8 360,64 438,26 444,90 526,78 492,136 565,168 482,196 506,252 418,226 376,264 320,226 264,264 222,226 134,252 158,196 75,168 148,136 114,78 196,90 202,26 280,64"
-                     fill="#facc15" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
-            <polygon points="320,28 352,74 416,44 422,98 494,90 464,138 524,164 456,188 476,232 402,212 368,242 320,210 272,242 238,212 164,232 184,188 116,164 176,138 146,90 218,98 224,44 288,74"
-                     fill="#ef4444" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
-
-            <!-- Emil la Rata (izquierda) -->
-            <g transform="translate(96, 120) rotate(-11)">
-              <circle cx="-18" cy="-32" r="19" fill="#9ca3af" stroke="#000" stroke-width="4"/>
-              <circle cx="-18" cy="-32" r="10" fill="#f9a8d4"/>
-              <circle cx="18" cy="-32" r="19" fill="#9ca3af" stroke="#000" stroke-width="4"/>
-              <circle cx="18" cy="-32" r="10" fill="#f9a8d4"/>
-              <ellipse cx="0" cy="0" rx="35" ry="27" fill="#9ca3af" stroke="#000" stroke-width="4"/>
-              <path d="M -32 -14 Q 0 -24 32 -14 L 32 -3 Q 0 -13 -32 -3 Z" fill="#dc2626" stroke="#000" stroke-width="3"/>
-              <path d="M -31 -9 L -50 -2 L -46 -15 Z" fill="#dc2626" stroke="#000" stroke-width="3"/>
-              <circle cx="-10" cy="-2" r="7" fill="#fff" stroke="#000" stroke-width="2.5"/>
-              <circle cx="12" cy="-2" r="7" fill="#fff" stroke="#000" stroke-width="2.5"/>
-              <circle cx="-8" cy="-2" r="3" fill="#000"/>
-              <circle cx="14" cy="-2" r="3" fill="#000"/>
-              <circle cx="2" cy="10" r="6" fill="#ec4899" stroke="#000" stroke-width="2.5"/>
-              <rect x="-6" y="16" width="7" height="10" fill="#fff" stroke="#000" stroke-width="2"/>
-              <rect x="2" y="16" width="7" height="10" fill="#fff" stroke="#000" stroke-width="2"/>
-              <polygon points="-44,40 -16,24 -16,48" fill="#fde047" stroke="#000" stroke-width="3"/>
-              <circle cx="38" cy="24" r="14" fill="#ef4444" stroke="#000" stroke-width="3.5"/>
-            </g>
-
-            <!-- Jariko la Cigua Palmera (derecha) -->
-            <g transform="translate(544, 120) rotate(11)">
-              <path d="M -10 -26 L -22 -52 L -2 -36 L 8 -58 L 16 -32" fill="#5c4d3c" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
-              <ellipse cx="0" cy="0" rx="34" ry="27" fill="#8b7355" stroke="#000" stroke-width="4"/>
-              <ellipse cx="0" cy="12" rx="22" ry="14" fill="#d6c5a9"/>
-              <polygon points="-26,-10 -2,-10 -6,4 -22,4" fill="#0f172a" stroke="#000" stroke-width="3"/>
-              <polygon points="2,-10 26,-10 22,4 6,4" fill="#0f172a" stroke="#000" stroke-width="3"/>
-              <line x1="-2" y1="-6" x2="2" y2="-6" stroke="#000" stroke-width="4"/>
-              <line x1="-20" y1="-7" x2="-12" y2="-1" stroke="#38bdf8" stroke-width="2.5"/>
-              <line x1="8" y1="-7" x2="16" y2="-1" stroke="#38bdf8" stroke-width="2.5"/>
-              <polygon points="-8,8 8,8 0,28" fill="#f59e0b" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
-              <path d="M 32 -6 Q 52 -16 48 4 Q 36 6 32 -6 Z" fill="#fb923c" stroke="#000" stroke-width="3"/>
-            </g>
-
-            <text x="320" y="96" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="82" fill="#fde047" stroke="#000" stroke-width="10" paint-order="stroke" letter-spacing="4">EMIL</text>
-            <circle cx="320" cy="142" r="32" fill="#000"/>
-            <circle cx="320" cy="142" r="27" fill="#38bdf8" stroke="#fff" stroke-width="3"/>
-            <text x="320" y="156" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="38" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke">vs</text>
-            <text x="320" y="220" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="82" fill="#fb923c" stroke="#000" stroke-width="10" paint-order="stroke" letter-spacing="4">JARIKO</text>
-
-            <rect x="140" y="232" width="360" height="28" rx="14" fill="#000"/>
-            <text x="320" y="251" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="14" fill="#fde047">ONLINE MULTIJUGADOR • EDICIÓN CELULAR</text>
-          </svg>
+        <div class="hero-topbar">
+          <div class="brand-lockup">
+            <div class="title-brand comic-font text-stroke">EMIL vs JARIKO</div>
+            <div class="title-sub">Pelea de barrio 3D hasta 8 jugadores en línea</div>
+          </div>
+          <div class="topbar-tools">
+            <button id="btn-open-controls" class="mini-btn">Controles y audio</button>
+            <button id="btn-mute-title" class="mini-btn" style="background:var(--mango);">Sonido: ON</button>
+          </div>
         </div>
 
-        <div class="lobby-card">
-          <div class="btn-grid">
-            <button id="btn-create-room" class="arcade-btn" style="background:linear-gradient(to bottom,#a3e635,#22c55e);color:#000;padding:10px 8px;font-size:clamp(14px,3vw,18px);">🌐 CREAR SALA ONLINE</button>
-            <button id="btn-play-cpu" class="arcade-btn" style="background:linear-gradient(to bottom,#fde047,#f97316);color:#000;padding:10px 8px;font-size:clamp(14px,3vw,18px);">🤖 1J vs CPU</button>
-          </div>
-
-          <div class="join-row">
-            <input id="room-input" maxlength="4" placeholder="CÓDIGO" autocomplete="off" />
-            <button id="btn-join-room" class="arcade-btn" style="background:#38bdf8;color:#000;padding:8px 16px;font-size:18px;">UNIRSE</button>
-          </div>
-
-          <div id="waiting-box" class="hidden">
-            <div class="room-code-display">
-              <div>
-                <div style="font-size:10px;font-weight:900;">CÓDIGO PARA TU AMIGO:</div>
-                <div id="created-code" class="comic-font">ABCD</div>
-              </div>
-              <button id="btn-copy-code" class="arcade-btn" style="background:#fff;color:#000;padding:6px 12px;font-size:14px;">📋 Copiar</button>
+        <div class="poster-deck">
+          <!-- IZQUIERDA: SELECCIÓN DE LOS 8 PELEADORES -->
+          <div>
+            <div class="deck-heading-row">
+              <span class="deck-heading">Elige tu peleador</span>
+              <button id="btn-open-rename" class="mini-btn" style="background:var(--cobalt);color:#fff;">Renombrar amigos</button>
             </div>
-            <div style="font-size:12px;margin-top:6px;color:#86efac;font-weight:800;">
-              Esperando a que Jariko se una con este código...
+
+            <div id="title-char-grid" class="char-grid"></div>
+            <div id="selected-char-desc" class="char-bio-strip"></div>
+
+            <div class="inline-fields" style="margin-top:9px;">
+              <label class="field-label">Tu apodo</label>
+              <input id="player-name-input" class="text-input" maxlength="16" value="Emil" placeholder="Tu apodo" style="flex:1;min-width:120px;max-width:185px;" />
+              <label class="field-label">Rivales CPU</label>
+              <select id="bot-count-select" class="text-input">
+                <option value="1">1 rival (1v1)</option>
+                <option value="3" selected>3 rivales (4J)</option>
+                <option value="5">5 rivales (6J)</option>
+                <option value="7">7 rivales (8J total)</option>
+              </select>
             </div>
           </div>
 
-          <div style="margin-top:8px;">
-            <button id="btn-local-2p" class="arcade-btn" style="background:#e2e8f0;color:#0f172a;padding:6px 14px;font-size:13px;">👥 2J Local (Mismo teclado: A/D/W/F/G/H vs ◀/▶/▲/J/K/L)</button>
-          </div>
+          <!-- DERECHA: MODOS, ESCENARIOS Y BOTÓN DE PELEA -->
+          <div class="rail-box">
+            <div>
+              <div class="deck-heading" style="margin-bottom:5px;">Modo de juego</div>
+              <div id="title-mode-grid" class="mode-grid"></div>
+              <div id="selected-mode-desc" class="mode-desc-box" style="margin-top:5px;"></div>
+            </div>
 
-          <div id="online-status">Conectando al servidor de peleas...</div>
+            <div>
+              <div class="deck-heading" style="margin-bottom:5px;">Escenario</div>
+              <div id="title-stage-grid" class="stage-grid"></div>
+            </div>
+
+            <button id="btn-play-bots" class="arcade-btn btn-primary-fight">¡A pelear ahora!</button>
+
+            <div class="controls-row">
+              <button id="btn-create-room" class="arcade-btn btn-green" style="flex:1;font-size:17px;">Crear sala (8J)</button>
+              <input id="room-code-input" class="text-input code-input" maxlength="4" placeholder="CÓD" autocomplete="off" />
+              <button id="btn-join-room" class="arcade-btn btn-blue" style="font-size:17px;">Unirse</button>
+            </div>
+
+            <button id="btn-local-2p" class="arcade-btn btn-slate" style="width:100%;font-size:16px;">Duelo 2J en el mismo teclado</button>
+
+            <div id="status-bar">
+              <span id="online-status">Conectando al servidor...</span>
+              <span id="gamepad-status">Mando: Xbox, PS o Switch</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- PANTALLA DE K.O. / GANADOR -->
-      <div id="victory-screen" class="overlay hidden">
-        <div class="victory-card">
-          <div id="ko-badge" class="ko-badge comic-font text-stroke">¡K.O.!</div>
-          <div id="winner-title" class="comic-font">¡EMIL GANA!</div>
-          <div id="winner-phrase">¡Emil se robó el queso y la pelea!</div>
-
-          <div class="stats-grid">
-            <div class="stat-box" id="stat-p1"></div>
-            <div class="stat-box" id="stat-p2"></div>
+      <!-- SALA ONLINE (LOBBY HASTA 8 JUGADORES) -->
+      <div id="lobby-screen" class="overlay centered hidden">
+        <div class="panel-card">
+          <div class="lobby-code-banner">
+            <div>
+              <div style="font-size:11px;font-weight:800;">Código de sala (hasta 8 jugadores)</div>
+              <div id="lobby-code-text" class="comic-font" style="font-size:36px;letter-spacing:0.14em;line-height:1;">ABCD</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="btn-copy-code" class="arcade-btn btn-slate" style="font-size:16px;padding:7px 12px;">Copiar código</button>
+              <button id="btn-leave-lobby" class="arcade-btn btn-red" style="font-size:16px;padding:7px 12px;">Salir</button>
+            </div>
           </div>
 
-          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-            <button id="btn-rematch" class="arcade-btn" style="background:#a3e635;color:#000;font-size:22px;padding:8px 22px;">🔄 REVANCHA</button>
-            <button id="btn-back-menu" class="arcade-btn" style="background:#7dd3fc;color:#000;font-size:18px;padding:8px 18px;">🏠 Menú</button>
+          <div class="deck-heading">Jugadores en sala (<span id="lobby-player-count">1</span>/8)</div>
+          <div id="lobby-players-list" class="lobby-players"></div>
+
+          <div class="deck-heading" style="margin-top:8px;">Tu peleador</div>
+          <div id="lobby-char-grid" class="char-grid"></div>
+
+          <div id="lobby-host-controls" class="hidden" style="margin-top:10px;">
+            <div class="deck-heading" style="margin-bottom:5px;">Ajustes de la sala</div>
+            <div class="controls-row">
+              <select id="lobby-mode-select" class="text-input" style="flex:1;min-width:170px;"></select>
+              <label class="field-label">Bots extra</label>
+              <select id="lobby-bot-select" class="text-input" style="width:88px;">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+              </select>
+              <button id="btn-start-online" class="arcade-btn btn-primary-fight" style="width:auto;flex:1;min-width:160px;font-size:20px;padding:9px 14px;">¡Empezar pelea!</button>
+            </div>
+          </div>
+          <div id="lobby-guest-wait" class="mode-desc-box hidden" style="text-align:center;font-weight:800;margin-top:8px;">
+            Esperando a que el anfitrión inicie la pelea...
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL DE RENOMBRAR PERSONAJES -->
+      <div id="rename-modal" class="overlay centered hidden" style="z-index:62;">
+        <div class="panel-card" style="max-width:580px;">
+          <div class="title-header">
+            <div class="comic-font" style="font-size:28px;">Renombrar a tus amigos</div>
+            <button id="btn-close-rename" class="mini-btn" style="background:var(--crimson);color:#fff;">Cerrar</button>
+          </div>
+          <div class="mode-desc-box" style="margin-bottom:8px;">
+            Cambia el nombre y apodo de cualquiera de los 8 peleadores. Se guardan solos en tu navegador.
+          </div>
+          <div id="rename-list" style="display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow-y:auto;"></div>
+          <div class="controls-row" style="justify-content:flex-end;margin-top:10px;">
+            <button id="btn-reset-names" class="arcade-btn btn-slate" style="font-size:16px;padding:7px 12px;">Restaurar</button>
+            <button id="btn-save-names" class="arcade-btn btn-green" style="font-size:16px;padding:7px 16px;">Guardar cambios</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL DE CONTROLES DE CONSOLA, TECLADO Y AUDIO -->
+      <div id="controls-modal" class="overlay centered hidden" style="z-index:60;">
+        <div class="panel-card" style="max-width:580px;">
+          <div class="title-header">
+            <div class="comic-font" style="font-size:28px;">Controles y audio</div>
+            <button id="btn-close-controls" class="mini-btn" style="background:var(--crimson);color:#fff;">Cerrar</button>
+          </div>
+          <div id="modal-pad-info" class="mode-desc-box" style="margin-bottom:8px;">
+            Conecta un mando Xbox, PlayStation o Nintendo Switch por USB o Bluetooth. Haz clic en cualquier botón para cambiarlo.
+          </div>
+
+          <div id="remap-grid" class="remap-table"></div>
+
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;font-weight:800;">
+            <label style="flex:1;min-width:150px;">
+              Volumen general: <span id="vol-master-val">85%</span>
+              <input id="vol-master-slider" type="range" min="0" max="100" value="85" style="width:100%;" />
+            </label>
+            <label style="flex:1;min-width:150px;">
+              Efectos (SFX): <span id="vol-sfx-val">90%</span>
+              <input id="vol-sfx-slider" type="range" min="0" max="100" value="90" style="width:100%;" />
+            </label>
+            <label style="flex:1;min-width:150px;">
+              Música: <span id="vol-music-val">50%</span>
+              <input id="vol-music-slider" type="range" min="0" max="100" value="50" style="width:100%;" />
+            </label>
+          </div>
+
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:800;">
+            <label style="flex:1;min-width:180px;">
+              Zona muerta del stick: <span id="deadzone-val">22%</span>
+              <input id="deadzone-slider" type="range" min="8" max="45" value="22" style="width:100%;" />
+            </label>
+            <label style="flex:1;min-width:180px;">
+              Vibración de cámara: <span id="shake-val">100%</span>
+              <input id="shake-slider" type="range" min="0" max="100" value="100" style="width:100%;" />
+            </label>
+          </div>
+
+          <div class="controls-row" style="justify-content:flex-end;margin-top:10px;">
+            <button id="btn-reset-bindings" class="arcade-btn btn-slate" style="font-size:16px;padding:7px 12px;">Restaurar</button>
+            <button id="btn-save-controls" class="arcade-btn btn-green" style="font-size:16px;padding:7px 16px;">Listo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE VICTORIA / PODIO -->
+      <div id="victory-screen" class="overlay centered hidden">
+        <div class="panel-card" style="max-width:580px;background:var(--mango);">
+          <div id="winner-title" class="comic-font" style="font-size:clamp(30px,5vw,44px);color:var(--ink);">¡EMIL GANA!</div>
+          <div id="winner-phrase" style="background:var(--paper-white);border:2.5px solid var(--ink);padding:8px 11px;font-weight:800;margin:6px 0 10px;"></div>
+          <table class="score-table">
+            <thead>
+              <tr><th>#</th><th>Peleador</th><th>K.O.s</th><th>Daño</th><th>Combo</th></tr>
+            </thead>
+            <tbody id="victory-scoreboard"></tbody>
+          </table>
+          <div class="controls-row" style="justify-content:center;margin-top:10px;">
+            <button id="btn-rematch" class="arcade-btn btn-primary-fight" style="width:auto;padding:10px 24px;">Revancha</button>
+            <button id="btn-victory-menu" class="arcade-btn btn-blue" style="padding:10px 20px;">Menú</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- CONTROLES TÁCTILES GRANDES Y CÓMODOS PARA CELULAR -->
+    <!-- CONTROLES TÁCTILES ARCADE PARA CELULAR -->
     <div id="touch-bar" class="hidden">
-      <!-- D-Pad Izquierda -->
       <div class="touch-cluster">
         <button class="t-btn dpad-btn" data-act="left">◀</button>
         <button class="t-btn dpad-btn" data-act="jump">▲</button>
         <button class="t-btn dpad-btn" data-act="right">▶</button>
       </div>
-
-      <!-- Botones de Acción Derecha -->
       <div class="touch-cluster">
-        <button class="t-btn act-btn act-fast" data-act="fast"><span>GOLPE</span><span style="font-size:10px;">F</span></button>
-        <button class="t-btn act-btn act-heavy" data-act="heavy"><span>PATADA</span><span style="font-size:10px;">G</span></button>
-        <button id="btn-touch-sp" class="t-btn act-btn act-sp" data-act="special"><span>ESPECIAL</span><span style="font-size:13px;">⚡</span></button>
+        <button class="t-btn act-btn act-dash" data-act="block" style="background:#0ea5e9;"><span>ESCUDO</span></button>
+        <button class="t-btn act-btn act-dash" data-act="dash"><span>DASH</span></button>
+        <button class="t-btn act-btn act-fast" data-act="attackFast"><span>GOLPE</span></button>
+        <button class="t-btn act-btn act-heavy" data-act="attackHeavy"><span>FUERTE</span></button>
+        <button id="btn-touch-sp" class="t-btn act-btn act-sp" data-act="special"><span>ESPECIAL</span></button>
       </div>
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // =========================================================================
-    // UTILIDAD: TOAST SIN ALERT()
-    // =========================================================================
-    const toastEl = document.getElementById('toast');
-    let toastTimer = null;
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
-    }
-
-    // =========================================================================
-    // INICIALIZACIÓN FIREBASE (FIRESTORE) PARA ONLINE EN TIEMPO REAL
-    // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'emil-vs-jariko-app';
-    let db = null;
-    let auth = null;
-    let user = null;
-    let onlineReady = false;
-
-    const statusEl = document.getElementById('online-status');
-    async function initFirebase() {
-      try {
-        if (typeof __firebase_config === 'undefined') {
-          statusEl.textContent = 'Modo sin servidor online (juega 1J vs CPU o 2J Local).';
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          user = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          user = cred.user;
-        }
-        onlineReady = !!user;
-        statusEl.textContent = '🟢 Online listo • Crea una sala o únete con un código';
-      } catch (err) {
-        console.error('Firebase init error:', err);
-        statusEl.textContent = '⚠️ Online no disponible ahora (usa 1J vs CPU o 2J Local)';
-      }
-    }
-
-    // =========================================================================
-    // AUDIO RETRO SINTETIZADO (Web Audio API)
-    // =========================================================================
-    const SFX = (() => {
-      let ctx = null;
-      let muted = false;
-      function init() {
-        if (!ctx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) ctx = new AC();
-        }
-        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-      }
-      function tone(f1, f2, dur, type = 'square', vol = 0.13) {
-        if (muted) return;
-        try {
-          init();
-          if (!ctx) return;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(f1, ctx.currentTime);
-          if (f2 !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), ctx.currentTime + dur);
-          gain.gain.setValueAtTime(vol, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + dur);
-        } catch (e) {}
-      }
-      return {
-        isMuted: () => muted,
-        toggle: () => (muted = !muted),
-        jump: () => tone(220, 520, 0.11, 'triangle', 0.11),
-        swing: () => tone(340, 140, 0.06, 'sine', 0.07),
-        hitFast: () => tone(190, 65, 0.09, 'sawtooth', 0.17),
-        hitHeavy: () => {
-          tone(130, 40, 0.16, 'sawtooth', 0.22);
-          tone(80, 35, 0.16, 'square', 0.14);
-        },
-        combo: () => tone(520, 880, 0.1, 'square', 0.1),
-        cheese: () => {
-          tone(360, 760, 0.14, 'square', 0.13);
-          setTimeout(() => tone(580, 1040, 0.16, 'triangle', 0.12), 70);
-        },
-        feather: () => {
-          tone(740, 260, 0.16, 'sawtooth', 0.12);
-          setTimeout(() => tone(560, 180, 0.16, 'triangle', 0.11), 80);
-        },
-        ko: () => {
-          tone(420, 90, 0.38, 'sawtooth', 0.22);
-          setTimeout(() => tone(200, 60, 0.48, 'square', 0.16), 150);
-        },
-        win: () => {
-          [523, 659, 784, 1046].forEach((n, i) =>
-            setTimeout(() => tone(n, n * 1.01, 0.14, 'square', 0.12), i * 105)
-          );
-        }
-      };
-    })();
-
-    // =========================================================================
-    // REFERENCIAS DOM Y CANVAS
-    // =========================================================================
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const wrap = document.getElementById('canvas-wrap');
-
-    const hudEl = document.getElementById('hud');
-    const titleEl = document.getElementById('title-screen');
-    const victoryEl = document.getElementById('victory-screen');
-    const touchBar = document.getElementById('touch-bar');
-    const waitingBox = document.getElementById('waiting-box');
-    const createdCodeEl = document.getElementById('created-code');
-    const roomBadge = document.getElementById('room-badge');
-    const btnTouchSp = document.getElementById('btn-touch-sp');
-
-    const p1HpEl = document.getElementById('p1-hp');
-    const p2HpEl = document.getElementById('p2-hp');
-    const p1HpNum = document.getElementById('p1-hp-num');
-    const p2HpNum = document.getElementById('p2-hp-num');
-    const p1SpEl = document.getElementById('p1-sp');
-    const p2SpEl = document.getElementById('p2-sp');
-    const p1SpTag = document.getElementById('p1-sp-tag');
-    const p2SpTag = document.getElementById('p2-sp-tag');
-    const timerBox = document.getElementById('timer-box');
-    const p1ComboBanner = document.getElementById('p1-combo-banner');
-    const p2ComboBanner = document.getElementById('p2-combo-banner');
-
-    const WORLD_W = 960;
-    const WORLD_H = 500;
-    const GROUND_Y = 432;
-    const GRAVITY = 2150;
-    let scaleX = 1, scaleY = 1;
-
-    function resize() {
-      const rect = wrap.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      scaleX = canvas.width / WORLD_W;
-      scaleY = canvas.height / WORLD_H;
-    }
-    window.addEventListener('resize', resize);
-    window.addEventListener('orientationchange', () => setTimeout(resize, 120));
-
-    // =========================================================================
-    // CONTROLES: TÁCTIL MULTITOUCH + TECLADO
-    // =========================================================================
-    const keys = {};
-    const touchAct = { left: false, right: false, jump: false, fast: false, heavy: false, special: false };
-
-    window.addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-      keys[e.code] = true;
-    });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-    const pointerMap = new Map();
-    function syncTouch() {
-      Object.keys(touchAct).forEach(k => touchAct[k] = false);
-      const activeSet = new Set(pointerMap.values());
-      document.querySelectorAll('.t-btn').forEach(btn => {
-        const a = btn.dataset.act;
-        if (activeSet.has(a)) {
-          touchAct[a] = true;
-          btn.classList.add('active');
-        } else {
-          btn.classList.remove('active');
-        }
-      });
-    }
-
-    document.querySelectorAll('.t-btn').forEach(btn => {
-      const act = btn.dataset.act;
-      const down = (e) => {
-        e.preventDefault();
-        if (e.changedTouches) {
-          for (const t of e.changedTouches) pointerMap.set('t' + t.identifier, act);
-        } else {
-          pointerMap.set('p' + (e.pointerId ?? 'm'), act);
-        }
-        syncTouch();
-      };
-      const up = (e) => {
-        e.preventDefault();
-        if (e.changedTouches) {
-          for (const t of e.changedTouches) pointerMap.delete('t' + t.identifier);
-        } else {
-          pointerMap.delete('p' + (e.pointerId ?? 'm'));
-        }
-        syncTouch();
-      };
-      btn.addEventListener('touchstart', down, { passive: false });
-      btn.addEventListener('touchend', up, { passive: false });
-      btn.addEventListener('touchcancel', up, { passive: false });
-      btn.addEventListener('pointerdown', down);
-      btn.addEventListener('pointerup', up);
-      btn.addEventListener('pointercancel', up);
-      btn.addEventListener('pointerleave', up);
-    });
-
-    // =========================================================================
-    // ESTADO DEL JUEGO Y SINCRONIZACIÓN ONLINE
-    // =========================================================================
-    let gameState = 'title'; // 'title' | 'playing' | 'koFreeze' | 'victory'
-    let gameMode = 'cpu';    // 'cpu' | 'local2p' | 'online'
-    let myRole = 'p1';       // En online: 'p1' = Emil (creador), 'p2' = Jariko (invitado)
-    let roomCode = null;
-    let roomUnsub = null;
-    let lastSyncSend = 0;
-    let syncInFlight = false;
-    let lastRemoteHitNonce = 0;
-    let lastRemoteSpNonce = 0;
-
-    let roundTimer = 90;
-    let timerAccum = 0;
-    let screenShake = 0;
-    let koFreezeTimer = 0;
-    let bgTime = 0;
-    let lastTime = 0;
-
-    let projectiles = [];
-    let particles = [];
-    let floatTexts = [];
-    let confetti = [];
-
-    const COMIC_WORDS = ['¡TOMA QUESO!', '¡PICOTAZO!', '¡AY MI MADRE!', '¡FUA!', '¡TAW!', '¡ZAS!', '¡PUM!'];
-    const EMIL_WIN_PHRASES = [
-      '¡Emil se robó el queso, la esquina y la dignidad de Jariko! 🧀🐀',
-      '¡Con esa banda roja no había cigua que se salvara! 🐀🔥',
-      '¡A Jariko le dieron tanto que se fue a cantar a otro patio! 🎶'
-    ];
-    const JARIKO_WIN_PHRASES = [
-      '¡Jariko se puso los lentes y picoteó sin compasión! 🪶🐦',
-      '¡Emil corrió más rápido que cuando ven la escoba! 🧹🐀',
-      '¡La cigua palmera reina en el patio! ¡Pío, pío, K.O.! 👑'
-    ];
-
-    function makeFighter(type, x, facing) {
-      return {
-        type, x, y: GROUND_Y, vx: 0, vy: 0, facing,
-        hp: 100, maxHp: 100, sp: 0, grounded: true,
-        atkType: null, atkTimer: 0, atkCooldown: 0, atkDidHit: false,
-        hurtTimer: 0, animTime: 0,
-        comboCount: 0, comboTimer: 0,
-        maxCombo: 0, hitsLanded: 0, specialsUsed: 0
-      };
-    }
-
-    let p1 = makeFighter('emil', 230, 1);
-    let p2 = makeFighter('jariko', 730, -1);
-
-    function resetMatch() {
-      p1 = makeFighter('emil', 230, 1);
-      p2 = makeFighter('jariko', 730, -1);
-      projectiles = [];
-      particles = [];
-      floatTexts = [];
-      confetti = [];
-      roundTimer = 90;
-      timerAccum = 0;
-      screenShake = 0;
-      koFreezeTimer = 0;
-      p1ComboBanner.classList.remove('show');
-      p2ComboBanner.classList.remove('show');
-      updateHUD();
-      spawnText(WORLD_W / 2, 178, '¡PELEEN!', '#fde047', 68);
-    }
-
-    function spawnText(x, y, text, color = '#fff', size = 34) {
-      floatTexts.push({
-        x, y, text, color, size, vy: -95,
-        life: 0.82, maxLife: 0.82, rot: (Math.random() - 0.5) * 0.32
-      });
-    }
-
-    function spawnParticles(x, y, color, count = 12, spread = 240) {
-      for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const s = 60 + Math.random() * spread;
-        particles.push({
-          x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80,
-          r: 4 + Math.random() * 6, color,
-          life: 0.4 + Math.random() * 0.3, maxLife: 0.7
-        });
-      }
-    }
-
-    function spawnConfetti() {
-      const colors = ['#fde047', '#ef4444', '#38bdf8', '#a3e635', '#fb923c', '#f472b6'];
-      for (let i = 0; i < 95; i++) {
-        confetti.push({
-          x: Math.random() * WORLD_W, y: -20 - Math.random() * 260,
-          vx: (Math.random() - 0.5) * 90, vy: 110 + Math.random() * 140,
-          w: 7 + Math.random() * 6, h: 10 + Math.random() * 6,
-          rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 8,
-          color: colors[i % colors.length]
-        });
-      }
-    }
-
-    function updateHUD() {
-      p1HpEl.style.width = `${Math.max(0, p1.hp)}%`;
-      p2HpEl.style.width = `${Math.max(0, p2.hp)}%`;
-      p1HpNum.textContent = Math.max(0, Math.ceil(p1.hp));
-      p2HpNum.textContent = Math.max(0, Math.ceil(p2.hp));
-
-      p1SpEl.style.width = `${Math.min(100, p1.sp)}%`;
-      p2SpEl.style.width = `${Math.min(100, p2.sp)}%`;
-
-      const p1Ready = p1.sp >= 100;
-      const p2Ready = p2.sp >= 100;
-      p1SpEl.classList.toggle('sp-ready', p1Ready);
-      p2SpEl.classList.toggle('sp-ready', p2Ready);
-
-      p1SpTag.textContent = p1Ready ? '🧀 ¡LISTO!' : `🧀 ${Math.floor(p1.sp)}%`;
-      p2SpTag.textContent = p2Ready ? '🪶 ¡LISTO!' : `🪶 ${Math.floor(p2.sp)}%`;
-
-      const myF = (gameMode === 'online' && myRole === 'p2') ? p2 : p1;
-      btnTouchSp.classList.toggle('ready', myF.sp >= 100);
-      timerBox.textContent = Math.max(0, Math.ceil(roundTimer));
-    }
-
-    function showComboBanner(attacker) {
-      const el = attacker.type === 'emil' ? p1ComboBanner : p2ComboBanner;
-      if (attacker.comboCount >= 2) {
-        const extra = attacker.comboCount >= 5 ? ' ¡FUA!' : attacker.comboCount >= 3 ? ' ¡CALIENTE!' : '';
-        el.textContent = `${attacker.comboCount}x COMBO!${extra}`;
-        el.classList.add('show');
-      } else {
-        el.classList.remove('show');
-      }
-    }
-
-    // =========================================================================
-    // COMBATE, COMBOS Y ESPECIALES
-    // =========================================================================
-    function startAttack(f, kind) {
-      if (f.atkCooldown > 0 || f.hurtTimer > 0) return;
-      f.atkType = kind;
-      f.atkDidHit = false;
-      if (kind === 'fast') { f.atkTimer = 0.16; f.atkCooldown = 0.22; }
-      else { f.atkTimer = 0.28; f.atkCooldown = 0.4; }
-      SFX.swing();
-    }
-
-    function spawnSpecialVisuals(f, isRemote = false) {
-      if (f.type === 'emil') {
-        SFX.cheese();
-        spawnText(f.x, f.y - 110, '¡QUESO EXPLOSIVO!', '#a3e635', 30);
-        projectiles.push({
-          owner: 'emil', type: 'cheese',
-          x: f.x + f.facing * 44, y: f.y - 36,
-          vx: f.facing * 440, vy: -40, r: 28, rot: 0, dmg: 22, life: 2.6,
-          visualOnly: isRemote
-        });
-      } else {
-        SFX.feather();
-        spawnText(f.x, f.y - 110, '¡TORMENTA DE PLUMAS!', '#fb923c', 30);
-        for (let i = 0; i < 4; i++) {
-          setTimeout(() => {
-            if (gameState !== 'playing') return;
-            projectiles.push({
-              owner: 'jariko', type: 'feather',
-              x: f.x + f.facing * 40, y: f.y - 42 - (i % 2) * 26,
-              vx: f.facing * (540 + i * 35), vy: (i - 1.5) * 40,
-              r: 18, rot: 0, dmg: 7, life: 1.8,
-              visualOnly: isRemote
-            });
-          }, i * 65);
-        }
-        if (!isRemote) {
-          f.vx = f.facing * 240;
-          f.vy = -220;
-          f.grounded = false;
-        }
-      }
-    }
-
-    function startSpecial(f, opp) {
-      if (f.sp < 100 || f.hurtTimer > 0) return;
-      f.sp = 0;
-      f.specialsUsed++;
-      f.facing = opp.x >= f.x ? 1 : -1;
-      spawnSpecialVisuals(f, false);
-      if (gameMode === 'online' && db && user && roomCode) {
-        updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode), {
-          [`${myRole}.spNonce`]: Date.now()
-        }).catch(() => {});
-      }
-      updateHUD();
-    }
-
-    function registerHit(attacker, target, baseDmg, heavy, customWord) {
-      attacker.comboCount++;
-      attacker.comboTimer = 1.7;
-      attacker.hitsLanded++;
-      if (attacker.comboCount > attacker.maxCombo) attacker.maxCombo = attacker.comboCount;
-
-      const mult = 1 + Math.min(attacker.comboCount - 1, 6) * 0.12;
-      const dmg = Math.round(baseDmg * mult);
-
-      target.hp = Math.max(0, target.hp - dmg);
-      target.hurtTimer = heavy ? 0.28 : 0.18;
-      attacker.sp = Math.min(100, attacker.sp + (heavy ? 18 : 11) + (attacker.comboCount >= 3 ? 6 : 0));
-      target.sp = Math.min(100, target.sp + (heavy ? 10 : 6));
-
-      const dir = target.x >= attacker.x ? 1 : -1;
-      target.vx = dir * (heavy ? 300 : 170);
-      target.vy = heavy ? -240 : -110;
-      target.grounded = false;
-
-      screenShake = heavy ? 13 : 6;
-      if (heavy) SFX.hitHeavy(); else SFX.hitFast();
-      if (attacker.comboCount >= 3) SFX.combo();
-
-      const word = customWord || COMIC_WORDS[Math.floor(Math.random() * COMIC_WORDS.length)];
-      spawnText(target.x, target.y - 102, word, attacker.type === 'emil' ? '#fde047' : '#fb923c', heavy ? 38 : 30);
-      spawnParticles(target.x, target.y - 48, heavy ? '#fde047' : '#fff', heavy ? 16 : 9);
-      showComboBanner(attacker);
-      updateHUD();
-
-      // En online, notificamos al oponente del golpe recibido
-      if (gameMode === 'online' && db && user && roomCode) {
-        const oppRole = myRole === 'p1' ? 'p2' : 'p1';
-        const payload = {
-          [`${oppRole}.hp`]: target.hp,
-          [`${oppRole}.hitNonce`]: Date.now(),
-          [`${oppRole}.lastWord`]: word,
-          [`${oppRole}.lastHeavy`]: !!heavy,
-          [`${myRole}.comboCount`]: attacker.comboCount,
-          [`${myRole}.maxCombo`]: attacker.maxCombo,
-          [`${myRole}.hitsLanded`]: attacker.hitsLanded,
-          [`${myRole}.sp`]: attacker.sp
-        };
-        if (target.hp <= 0) {
-          payload.status = 'victory';
-          payload.winner = attacker.type;
-        }
-        updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode), payload).catch(() => {});
-      }
-
-      if (target.hp <= 0) {
-        triggerKO(attacker.type);
-      }
-    }
-
-    function triggerKO(winner) {
-      if (gameState === 'koFreeze' || gameState === 'victory') return;
-      gameState = 'koFreeze';
-      koFreezeTimer = 1.05;
-      screenShake = 18;
-      SFX.ko();
-      spawnText(WORLD_W / 2, 180, '¡K.O.!', '#ef4444', 92);
-      spawnConfetti();
-      window._pendingWinner = winner;
-    }
-
-    function showVictory(winner, isTimeout) {
-      gameState = 'victory';
-      SFX.win();
-      const koBadge = document.getElementById('ko-badge');
-      const winTitle = document.getElementById('winner-title');
-      const winPhrase = document.getElementById('winner-phrase');
-
-      if (winner === 'draw') {
-        koBadge.textContent = '¡EMPATE!';
-        winTitle.textContent = '¡NI PA’ EMIL NI PA’ JARIKO!';
-        winPhrase.textContent = 'Se cansaron de darse y se fueron a comprar un frito juntos.';
-      } else if (winner === 'emil') {
-        koBadge.textContent = isTimeout ? '¡TIEMPO!' : '¡K.O.!';
-        winTitle.textContent = '¡Emil GANA!';
-        winPhrase.textContent = EMIL_WIN_PHRASES[Math.floor(Math.random() * EMIL_WIN_PHRASES.length)];
-      } else {
-        koBadge.textContent = isTimeout ? '¡TIEMPO!' : '¡K.O.!';
-        winTitle.textContent = '¡Jariko GANA!';
-        winPhrase.textContent = JARIKO_WIN_PHRASES[Math.floor(Math.random() * JARIKO_WIN_PHRASES.length)];
-      }
-
-      document.getElementById('stat-p1').innerHTML =
-        `<div style="color:#b45309;">🐀 EMIL</div>
-         <div>Máx Combo: ${p1.maxCombo}x</div>
-         <div>Golpes: ${p1.hitsLanded}</div>
-         <div>Especiales: ${p1.specialsUsed}</div>`;
-      document.getElementById('stat-p2').innerHTML =
-        `<div style="color:#c2410c;">🐦 JARIKO</div>
-         <div>Máx Combo: ${p2.maxCombo}x</div>
-         <div>Golpes: ${p2.hitsLanded}</div>
-         <div>Especiales: ${p2.specialsUsed}</div>`;
-
-      victoryEl.classList.remove('hidden');
-    }
-
-    function updateFighterLocal(f, opp, inp, dt) {
-      f.animTime += dt;
-      if (f.atkCooldown > 0) f.atkCooldown -= dt;
-      if (f.hurtTimer > 0) f.hurtTimer -= dt;
-      if (f.comboTimer > 0) {
-        f.comboTimer -= dt;
-        if (f.comboTimer <= 0) { f.comboCount = 0; showComboBanner(f); }
-      }
-
-      if (f.hurtTimer <= 0) {
-        const speed = f.type === 'emil' ? 320 : 335;
-        if (inp.left) { f.vx = -speed; f.facing = -1; }
-        else if (inp.right) { f.vx = speed; f.facing = 1; }
-        else { f.vx *= 0.78; }
-
-        if (inp.jump && f.grounded) { f.vy = -780; f.grounded = false; SFX.jump(); }
-        if (inp.special && f.sp >= 100) startSpecial(f, opp);
-        else if (inp.heavy) startAttack(f, 'heavy');
-        else if (inp.fast) startAttack(f, 'fast');
-      }
-
-      f.vy += GRAVITY * dt;
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-      if (f.x < 52) f.x = 52;
-      if (f.x > WORLD_W - 52) f.x = WORLD_W - 52;
-      if (f.y >= GROUND_Y) { f.y = GROUND_Y; f.vy = 0; f.grounded = true; }
-
-      if (f.atkTimer > 0) {
-        f.atkTimer -= dt;
-        const reach = f.atkType === 'heavy' ? 84 : 68;
-        if (!f.atkDidHit && f.atkTimer < (f.atkType === 'heavy' ? 0.22 : 0.13)) {
-          const hitX = f.x + f.facing * reach;
-          if (Math.abs(hitX - opp.x) < 62 && Math.abs((f.y - 45) - (opp.y - 45)) < 75) {
-            f.atkDidHit = true;
-            registerHit(f, opp, f.atkType === 'heavy' ? 11 : 6, f.atkType === 'heavy');
-          }
-        }
-        if (f.atkTimer <= 0) f.atkType = null;
-      }
-    }
-
-    // IA para 1J vs CPU
-    let aiTimer = 0;
-    const aiInp = { left: false, right: false, jump: false, fast: false, heavy: false, special: false };
-    function computeAI(ai, target, dt) {
-      aiTimer -= dt;
-      aiInp.jump = aiInp.fast = aiInp.heavy = aiInp.special = false;
-      const dist = target.x - ai.x;
-      const ad = Math.abs(dist);
-      if (aiTimer <= 0) {
-        aiTimer = 0.16 + Math.random() * 0.16;
-        aiInp.left = dist < -92;
-        aiInp.right = dist > 92;
-        if (ai.sp >= 100 && Math.random() < 0.6) aiInp.special = true;
-        else if (ad < 120) {
-          if (Math.random() < 0.62) aiInp.fast = true;
-          else aiInp.heavy = true;
-        }
-        if (Math.random() < 0.16 && ai.grounded) aiInp.jump = true;
-      }
-      return aiInp;
-    }
-
-    // Sincronización saliente (máx ~12 veces/seg)
-    function pushOnlineState(now) {
-      if (gameMode !== 'online' || !db || !user || !roomCode || syncInFlight) return;
-      if (now - lastSyncSend < 80) return;
-      lastSyncSend = now;
-      syncInFlight = true;
-      const me = myRole === 'p1' ? p1 : p2;
-      const data = {
-        [`${myRole}.x`]: Math.round(me.x),
-        [`${myRole}.y`]: Math.round(me.y),
-        [`${myRole}.facing`]: me.facing,
-        [`${myRole}.atkType`]: me.atkTimer > 0 ? me.atkType : null,
-        [`${myRole}.sp`]: Math.round(me.sp),
-        [`${myRole}.comboCount`]: me.comboCount,
-        [`${myRole}.specialsUsed`]: me.specialsUsed
-      };
-      if (myRole === 'p1') data.timer = Math.round(roundTimer);
-      updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode), data)
-        .catch(() => {})
-        .finally(() => { syncInFlight = false; });
-    }
-
-    function update(dt, now) {
-      bgTime += dt;
-      if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 40);
-
-      for (let i = confetti.length - 1; i >= 0; i--) {
-        const c = confetti[i];
-        c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vrot * dt;
-        if (c.y > WORLD_H + 30) confetti.splice(i, 1);
-      }
-
-      if (gameState === 'koFreeze') {
-        koFreezeTimer -= dt;
-        if (koFreezeTimer <= 0) showVictory(window._pendingWinner, false);
-        return;
-      }
-      if (gameState !== 'playing') return;
-
-      // Timer (en online solo lo descuenta el host p1)
-      if (gameMode !== 'online' || myRole === 'p1') {
-        timerAccum += dt;
-        if (timerAccum >= 1) {
-          timerAccum -= 1;
-          roundTimer = Math.max(0, roundTimer - 1);
-          updateHUD();
-          if (roundTimer <= 0) {
-            const win = p1.hp > p2.hp ? 'emil' : p2.hp > p1.hp ? 'jariko' : 'draw';
-            if (gameMode === 'online' && db && user && roomCode) {
-              updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode), {
-                status: 'victory', winner: win, timer: 0
-              }).catch(() => {});
-            }
-            showVictory(win, true);
-            return;
-          }
-        }
-      }
-
-      // Controles propios (táctil + teclado)
-      const myInp = {
-        left: !!(keys['KeyA'] || touchAct.left),
-        right: !!(keys['KeyD'] || touchAct.right),
-        jump: !!(keys['KeyW'] || touchAct.jump),
-        fast: !!(keys['KeyF'] || touchAct.fast),
-        heavy: !!(keys['KeyG'] || touchAct.heavy),
-        special: !!(keys['KeyH'] || touchAct.special)
-      };
-
-      if (gameMode === 'online') {
-        const me = myRole === 'p1' ? p1 : p2;
-        const opp = myRole === 'p1' ? p2 : p1;
-        updateFighterLocal(me, opp, myInp, dt);
-        opp.animTime += dt;
-        if (opp.hurtTimer > 0) opp.hurtTimer -= dt;
-        pushOnlineState(now);
-      } else if (gameMode === 'cpu') {
-        updateFighterLocal(p1, p2, myInp, dt);
-        updateFighterLocal(p2, p1, computeAI(p2, p1, dt), dt);
-      } else {
-        const p2Local = {
-          left: !!keys['ArrowLeft'], right: !!keys['ArrowRight'], jump: !!keys['ArrowUp'],
-          fast: !!keys['KeyJ'], heavy: !!keys['KeyK'], special: !!keys['KeyL']
-        };
-        updateFighterLocal(p1, p2, myInp, dt);
-        updateFighterLocal(p2, p1, p2Local, dt);
-      }
-
-      // Proyectiles
-      for (let i = projectiles.length - 1; i >= 0; i--) {
-        const pr = projectiles[i];
-        pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.rot += dt * 11; pr.life -= dt;
-
-        if (pr.type === 'cheese' && Math.random() < 0.45) {
-          particles.push({
-            x: pr.x + (Math.random() - 0.5) * 18, y: pr.y - 14,
-            vx: (Math.random() - 0.5) * 40, vy: -55 - Math.random() * 40,
-            r: 5 + Math.random() * 5, color: '#4ade80', life: 0.45, maxLife: 0.45
-          });
-        }
-
-        const atk = pr.owner === 'emil' ? p1 : p2;
-        const tgt = pr.owner === 'emil' ? p2 : p1;
-        if (!pr.visualOnly && Math.abs(pr.x - tgt.x) < 48 && Math.abs(pr.y - (tgt.y - 46)) < 56) {
-          registerHit(atk, tgt, pr.dmg, true, pr.type === 'cheese' ? '¡QUESAZO!' : '¡PLUMAZO!');
-          if (pr.type === 'cheese') spawnParticles(pr.x, pr.y, '#4ade80', 18, 280);
-          projectiles.splice(i, 1);
-          continue;
-        }
-        if (pr.life <= 0 || pr.x < -70 || pr.x > WORLD_W + 70) projectiles.splice(i, 1);
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 450 * dt; pt.life -= dt;
-        if (pt.life <= 0) particles.splice(i, 1);
-      }
-
-      for (let i = floatTexts.length - 1; i >= 0; i--) {
-        const ft = floatTexts[i];
-        ft.y += ft.vy * dt; ft.vy *= 0.93; ft.life -= dt;
-        if (ft.life <= 0) floatTexts.splice(i, 1);
-      }
-    }
-
-    // =========================================================================
-    // DIBUJO: PATIO DOMINICANO + EMIL + JARIKO
-    // =========================================================================
-    function drawBackground() {
-      const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-      sky.addColorStop(0, '#0284c7');
-      sky.addColorStop(0.6, '#38bdf8');
-      sky.addColorStop(1, '#fef08a');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-
-      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#000'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(WORLD_W - 140, 88, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-      const cloud = (cx, cy, s) => {
-        ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, Math.PI * 2);
-        ctx.arc(24, -6, 26, 0, Math.PI * 2);
-        ctx.arc(52, 2, 20, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke(); ctx.restore();
-      };
-      cloud(((bgTime * 16) % (WORLD_W + 180)) - 90, 92, 0.9);
-      cloud(((bgTime * 10 + 460) % (WORLD_W + 180)) - 90, 140, 0.72);
-
-      // Casas coloridas con techo de zinc
-      [
-        { x: 0, w: 180, h: 155, wall: '#fb7185' },
-        { x: 180, w: 165, h: 135, wall: '#fde047' },
-        { x: 615, w: 175, h: 145, wall: '#34d399' },
-        { x: 790, w: 170, h: 165, wall: '#60a5fa' }
-      ].forEach(h => {
-        ctx.fillStyle = h.wall; ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5;
-        ctx.fillRect(h.x, GROUND_Y - h.h, h.w, h.h);
-        ctx.strokeRect(h.x, GROUND_Y - h.h, h.w, h.h);
-        ctx.fillStyle = '#94a3b8';
-        ctx.beginPath();
-        ctx.moveTo(h.x - 6, GROUND_Y - h.h);
-        ctx.lineTo(h.x + h.w + 6, GROUND_Y - h.h);
-        ctx.lineTo(h.x + h.w - 8, GROUND_Y - h.h - 22);
-        ctx.lineTo(h.x + 8, GROUND_Y - h.h - 22);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      });
-
-      // Palmas
-      const palm = (px, lean) => {
-        ctx.save(); ctx.lineCap = 'round';
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 15;
-        ctx.beginPath(); ctx.moveTo(px, GROUND_Y);
-        ctx.quadraticCurveTo(px + lean * 0.5, GROUND_Y - 95, px + lean, GROUND_Y - 178);
-        ctx.stroke();
-        ctx.strokeStyle = '#92400e'; ctx.lineWidth = 8; ctx.stroke();
-        const tx = px + lean, ty = GROUND_Y - 178;
-        [-2.5, -1.9, -0.9, -0.2, 0.5].forEach(a => {
-          ctx.save(); ctx.translate(tx, ty); ctx.rotate(a);
-          ctx.fillStyle = '#16a34a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.ellipse(38, 0, 40, 11, 0, 0, Math.PI * 2);
-          ctx.fill(); ctx.stroke(); ctx.restore();
-        });
-        ctx.restore();
-      };
-      palm(445, -34); palm(515, 34);
-
-      // Verja del patio
-      ctx.strokeStyle = 'rgba(15,23,42,0.55)'; ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(345, GROUND_Y - 52); ctx.lineTo(615, GROUND_Y - 52);
-      ctx.moveTo(345, GROUND_Y - 26); ctx.lineTo(615, GROUND_Y - 26);
-      for (let x = 355; x <= 610; x += 28) {
-        ctx.moveTo(x, GROUND_Y - 62); ctx.lineTo(x, GROUND_Y);
-      }
-      ctx.stroke();
-
-      // Piso
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(0, GROUND_Y, WORLD_W, 14);
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.lineTo(WORLD_W, GROUND_Y); ctx.stroke();
-      ctx.fillStyle = '#facc15';
-      for (let x = 25; x < WORLD_W; x += 95) {
-        ctx.fillRect(x, GROUND_Y + 28, 52, 10);
-        ctx.strokeRect(x, GROUND_Y + 28, 52, 10);
-      }
-    }
-
-    function drawEmil(f) {
-      ctx.save(); ctx.translate(f.x, f.y);
-      const s = Math.max(0.4, 1 - (GROUND_Y - f.y) / 280);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(0, GROUND_Y - f.y + 4, 34 * s, 9 * s, 0, 0, Math.PI * 2); ctx.fill();
-
-      ctx.scale(f.facing, 1);
-      const bob = f.grounded ? Math.sin(f.animTime * 11) * (Math.abs(f.vx) > 20 ? 4 : 1.5) : -3;
-      const flash = f.hurtTimer > 0 && Math.floor(f.hurtTimer * 24) % 2 === 0;
-      const isAtk = f.atkTimer > 0 || (gameMode === 'online' && myRole === 'p2' && f.atkType);
-      const ext = isAtk ? (f.atkType === 'heavy' ? 40 : 28) : 0;
-
-      ctx.translate(0, bob); ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5;
-
-      ctx.beginPath();
-      ctx.moveTo(-22, -26);
-      ctx.quadraticCurveTo(-56, -10, -52, -48 + Math.sin(f.animTime * 9) * 6);
-      ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.stroke();
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
-
-      const step = f.grounded && Math.abs(f.vx) > 20 ? Math.sin(f.animTime * 18) * 9 : 0;
-      ctx.fillStyle = '#f472b6'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(-10 - step, -8, 13, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(12 + step, -8, 13, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = flash ? '#fff' : '#9ca3af';
-      ctx.beginPath(); ctx.ellipse(0, -34, 28, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#d1d5db';
-      ctx.beginPath(); ctx.ellipse(6, -32, 16, 19, 0, 0, Math.PI * 2); ctx.fill();
-
-      [-14, 14].forEach(ox => {
-        ctx.fillStyle = flash ? '#fff' : '#9ca3af';
-        ctx.beginPath(); ctx.arc(ox, -84, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#f9a8d4';
-        ctx.beginPath(); ctx.arc(ox, -84, 8, 0, Math.PI * 2); ctx.fill();
-      });
-
-      ctx.fillStyle = flash ? '#fff' : '#9ca3af';
-      ctx.beginPath(); ctx.ellipse(4, -64, 26, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(-22, -74, 48, 9); ctx.strokeRect(-22, -74, 48, 9);
-      ctx.beginPath();
-      ctx.moveTo(-22, -70); ctx.lineTo(-40, -60 + Math.sin(f.animTime * 11) * 5); ctx.lineTo(-34, -74);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(12, -62, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.arc(14, -62, 2.8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ec4899';
-      ctx.beginPath(); ctx.arc(29, -58, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(18, -51, 6, 7); ctx.strokeRect(18, -51, 6, 7);
-
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(24 + ext, -40, f.atkType === 'heavy' ? 19 : 13, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawJariko(f) {
-      ctx.save(); ctx.translate(f.x, f.y);
-      const s = Math.max(0.4, 1 - (GROUND_Y - f.y) / 280);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(0, GROUND_Y - f.y + 4, 30 * s, 8 * s, 0, 0, Math.PI * 2); ctx.fill();
-
-      ctx.scale(f.facing, 1);
-      const bob = f.grounded ? Math.sin(f.animTime * 12) * (Math.abs(f.vx) > 20 ? 5 : 2) : -4;
-      const flash = f.hurtTimer > 0 && Math.floor(f.hurtTimer * 24) % 2 === 0;
-      const isAtk = f.atkTimer > 0 || (gameMode === 'online' && myRole === 'p1' && f.atkType);
-      const ext = isAtk ? (f.atkType === 'heavy' ? 38 : 24) : 0;
-
-      ctx.translate(0, bob); ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5;
-
-      const step = f.grounded && Math.abs(f.vx) > 20 ? Math.sin(f.animTime * 20) * 9 : 0;
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(-10 - step, -2);
-      ctx.moveTo(8, -18); ctx.lineTo(12 + step, -2); ctx.stroke();
-
-      ctx.fillStyle = flash ? '#fff' : '#6b5b45'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(-18, -34); ctx.lineTo(-52, -50); ctx.lineTo(-46, -28); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = flash ? '#fff' : '#8b7355';
-      ctx.beginPath(); ctx.ellipse(0, -38, 28, 26, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#d6c5a9';
-      ctx.beginPath(); ctx.ellipse(8, -34, 15, 19, 0, 0, Math.PI * 2); ctx.fill();
-
-      ctx.save(); ctx.translate(-4, -42); ctx.rotate(isAtk ? -0.6 : Math.sin(f.animTime * 10) * 0.2);
-      ctx.fillStyle = flash ? '#fff' : '#6b5b45';
-      ctx.beginPath(); ctx.ellipse(-6, 4, 22, 11, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = flash ? '#fff' : '#8b7355';
-      ctx.beginPath(); ctx.arc(6, -66, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#5c4d3c';
-      ctx.beginPath();
-      ctx.moveTo(-4, -84); ctx.lineTo(-10, -102); ctx.lineTo(4, -88);
-      ctx.lineTo(10, -104); ctx.lineTo(14, -85); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.rect(4, -74, 20, 11); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(8, -72); ctx.lineTo(14, -65); ctx.stroke();
-
-      ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(22, -68); ctx.lineTo(44 + ext, -60); ctx.lineTo(22, -52);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawProjectiles() {
-      projectiles.forEach(pr => {
-        ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.rot);
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-        if (pr.type === 'cheese') {
-          ctx.fillStyle = '#fde047';
-          ctx.beginPath(); ctx.moveTo(-24, 18); ctx.lineTo(26, 18); ctx.lineTo(0, -24); ctx.closePath();
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#eab308';
-          ctx.beginPath(); ctx.arc(-4, 7, 5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(9, 11, 4, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.fillStyle = '#fb923c';
-          ctx.beginPath(); ctx.ellipse(0, 0, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
-        }
-        ctx.restore();
-      });
-    }
-
-    function render() {
-      ctx.save();
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const sx = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
-      const sy = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
-      ctx.scale(scaleX, scaleY);
-      ctx.translate(sx, sy);
-
-      drawBackground();
-      drawEmil(p1);
-      drawJariko(p2);
-      drawProjectiles();
-
-      particles.forEach(pt => {
-        ctx.save(); ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.fillStyle = pt.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-      });
-
-      floatTexts.forEach(ft => {
-        ctx.save(); ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-        ctx.translate(ft.x, ft.y); ctx.rotate(ft.rot);
-        ctx.font = `900 ${ft.size}px Impact, Arial Black, sans-serif`;
-        ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#000';
-        ctx.strokeText(ft.text, 0, 0); ctx.fillStyle = ft.color; ctx.fillText(ft.text, 0, 0); ctx.restore();
-      });
-
-      confetti.forEach(c => {
-        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
-        ctx.fillStyle = c.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
-        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.strokeRect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.restore();
-      });
-
-      ctx.restore();
-    }
-
-    function loop(ts) {
-      if (!lastTime) lastTime = ts;
-      const dt = Math.min(0.05, (ts - lastTime) / 1000);
-      lastTime = ts;
-      update(dt, ts);
-      render();
-      requestAnimationFrame(loop);
-    }
-
-    // =========================================================================
-    // FLUJO ONLINE (CREAR / UNIRSE / ESCUCHAR SALA EN TIEMPO REAL)
-    // =========================================================================
-    function randomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let out = '';
-      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
-    }
-
-    function subscribeRoom(code) {
-      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
-      roomUnsub = onSnapshot(ref, (snap) => {
-        if (!snap.exists()) return;
-        const d = snap.data();
-
-        // Iniciar pelea cuando se une el segundo jugador
-        if (d.status === 'playing' && (gameState === 'title' || gameState === 'victory')) {
-          startBattleUI();
-          resetMatch();
-        }
-
-        if (gameMode !== 'online') return;
-
-        if (myRole === 'p2' && typeof d.timer === 'number') {
-          roundTimer = d.timer;
-        }
-
-        const oppRole = myRole === 'p1' ? 'p2' : 'p1';
-        const oppData = d[oppRole];
-        const myData = d[myRole];
-        const opp = oppRole === 'p1' ? p1 : p2;
-        const me = myRole === 'p1' ? p1 : p2;
-
-        if (oppData) {
-          opp.x += (oppData.x - opp.x) * 0.45;
-          opp.y += (oppData.y - opp.y) * 0.45;
-          opp.facing = oppData.facing || opp.facing;
-          opp.atkType = oppData.atkType || null;
-          opp.sp = oppData.sp ?? opp.sp;
-          opp.comboCount = oppData.comboCount || 0;
-          opp.maxCombo = oppData.maxCombo || opp.maxCombo;
-          opp.hitsLanded = oppData.hitsLanded || opp.hitsLanded;
-          opp.specialsUsed = oppData.specialsUsed || opp.specialsUsed;
-          showComboBanner(opp);
-
-          if (oppData.spNonce && oppData.spNonce !== lastRemoteSpNonce) {
-            lastRemoteSpNonce = oppData.spNonce;
-            spawnSpecialVisuals(opp, true);
-          }
-        }
-
-        if (myData) {
-          if (typeof myData.hp === 'number') me.hp = myData.hp;
-          if (myData.hitNonce && myData.hitNonce !== lastRemoteHitNonce) {
-            lastRemoteHitNonce = myData.hitNonce;
-            me.hurtTimer = myData.lastHeavy ? 0.28 : 0.18;
-            screenShake = myData.lastHeavy ? 12 : 6;
-            if (myData.lastHeavy) SFX.hitHeavy(); else SFX.hitFast();
-            spawnText(me.x, me.y - 100, myData.lastWord || '¡ZAS!', '#ef4444', 32);
-            spawnParticles(me.x, me.y - 45, '#fde047', 12);
-          }
-        }
-
-        if (d.status === 'victory' && gameState === 'playing') {
-          triggerKO(d.winner || 'draw');
-        }
-
-        updateHUD();
-      }, (err) => {
-        console.error('onSnapshot error:', err);
-      });
-    }
-
-    async function createRoom() {
-      if (!onlineReady || !db || !user) {
-        showToast('Online no disponible. Prueba 1J vs CPU o 2J Local.');
-        return;
-      }
-      const code = randomCode();
-      roomCode = code;
-      myRole = 'p1';
-      gameMode = 'online';
-      lastRemoteHitNonce = 0;
-      lastRemoteSpNonce = 0;
-
-      const initFighter = (x, facing) => ({
-        x, y: GROUND_Y, facing, hp: 100, sp: 0, atkType: null,
-        comboCount: 0, maxCombo: 0, hitsLanded: 0, specialsUsed: 0,
-        hitNonce: 0, spNonce: 0
-      });
-
-      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code), {
-        status: 'waiting',
-        timer: 90,
-        winner: null,
-        createdBy: user.uid,
-        p1: initFighter(230, 1),
-        p2: initFighter(730, -1)
-      });
-
-      createdCodeEl.textContent = code;
-      waitingBox.classList.remove('hidden');
-      statusEl.textContent = `Sala ${code} creada • Eres EMIL (la rata)`;
-      subscribeRoom(code);
-    }
-
-    async function joinRoom() {
-      if (!onlineReady || !db || !user) {
-        showToast('Online no disponible. Prueba 1J vs CPU o 2J Local.');
-        return;
-      }
-      const code = document.getElementById('room-input').value.trim().toUpperCase();
-      if (code.length < 4) {
-        showToast('Escribe el código de 4 letras/números.');
-        return;
-      }
-      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        showToast(`La sala ${code} no existe.`);
-        return;
-      }
-      roomCode = code;
-      myRole = 'p2';
-      gameMode = 'online';
-      lastRemoteHitNonce = 0;
-      lastRemoteSpNonce = 0;
-      await updateDoc(ref, { status: 'playing', joinedBy: user.uid });
-      subscribeRoom(code);
-      startBattleUI();
-      resetMatch();
-    }
-
-    // Copiar código usando document.execCommand('copy')
-    document.getElementById('btn-copy-code').addEventListener('click', () => {
-      if (!roomCode) return;
-      const text = `¡Pelea conmigo en Emil vs Jariko! 🐀⚔️🐦 Entra con el código: ${roomCode}`;
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(`📋 ¡Copiado! Mándalo por WhatsApp: ${roomCode}`);
-      } catch (e) {
-        showToast(`Código de sala: ${roomCode}`);
-      }
-      document.body.removeChild(ta);
-    });
-
-    // =========================================================================
-    // BOTONES DE INTERFAZ
-    // =========================================================================
-    function startBattleUI() {
-      titleEl.classList.add('hidden');
-      victoryEl.classList.add('hidden');
-      hudEl.classList.remove('hidden');
-      touchBar.classList.remove('hidden');
-      if (gameMode === 'online' && roomCode) {
-        roomBadge.style.display = 'inline-block';
-        roomBadge.textContent = `SALA ${roomCode}`;
-      } else {
-        roomBadge.style.display = 'none';
-      }
-      gameState = 'playing';
-      setTimeout(resize, 10);
-    }
-
-    function backToMenu() {
-      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-      roomCode = null;
-      gameState = 'title';
-      hudEl.classList.add('hidden');
-      touchBar.classList.add('hidden');
-      victoryEl.classList.add('hidden');
-      waitingBox.classList.add('hidden');
-      titleEl.classList.remove('hidden');
-      setTimeout(resize, 10);
-    }
-
-    document.getElementById('btn-create-room').addEventListener('click', createRoom);
-    document.getElementById('btn-join-room').addEventListener('click', joinRoom);
-    document.getElementById('btn-play-cpu').addEventListener('click', () => {
-      gameMode = 'cpu'; myRole = 'p1'; startBattleUI(); resetMatch();
-    });
-    document.getElementById('btn-local-2p').addEventListener('click', () => {
-      gameMode = 'local2p'; myRole = 'p1'; startBattleUI(); resetMatch();
-    });
-
-    document.getElementById('btn-rematch').addEventListener('click', async () => {
-      if (gameMode === 'online' && db && user && roomCode) {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode), {
-          status: 'playing', timer: 90, winner: null,
-          'p1.hp': 100, 'p2.hp': 100, 'p1.sp': 0, 'p2.sp': 0,
-          'p1.x': 230, 'p2.x': 730, 'p1.comboCount': 0, 'p2.comboCount': 0,
-          'p1.maxCombo': 0, 'p2.maxCombo': 0, 'p1.hitsLanded': 0, 'p2.hitsLanded': 0,
-          'p1.specialsUsed': 0, 'p2.specialsUsed': 0
-        }).catch(() => {});
-      }
-      startBattleUI();
-      resetMatch();
-    });
-
-    document.getElementById('btn-back-menu').addEventListener('click', backToMenu);
-    document.getElementById('btn-menu-hud').addEventListener('click', backToMenu);
-
-    const muteTitleBtn = document.getElementById('btn-mute-title');
-    const muteHudBtn = document.getElementById('btn-mute-hud');
-    function syncMuteUI() {
-      const m = SFX.isMuted();
-      muteTitleBtn.textContent = m ? '🔇 Sonido: OFF' : '🔊 Sonido: ON';
-      muteHudBtn.textContent = m ? '🔇' : '🔊';
-    }
-    muteTitleBtn.addEventListener('click', () => { SFX.toggle(); syncMuteUI(); });
-    muteHudBtn.addEventListener('click', () => { SFX.toggle(); syncMuteUI(); });
-
-    window.onload = () => {
-      resize();
-      initFirebase();
-      requestAnimationFrame(loop);
-    };
-  </script>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

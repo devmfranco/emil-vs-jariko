@@ -1,0 +1,9 @@
+{
+  "name": "Emil vs Jariko 3D - 8P Online",
+  "short_name": "Emil vs Jariko",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0f172a",
+  "theme_color": "#facc15"
+}

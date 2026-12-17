@@ -1,0 +1,28 @@
+{
+  "name": "emil-vs-jariko",
+  "version": "2.0.0",
+  "description": "Emil vs Jariko 3D - Brawler multijugador online hasta 8 jugadores para PC y Celular",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n SERVER,CLIENT -c yellow,cyan \"npm run server\" \"vite\"",
+    "dev:client": "vite",
+    "server": "node server/index.js",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "peerjs": "^1.5.5",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.174.0",
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.2"
+  }
+}
