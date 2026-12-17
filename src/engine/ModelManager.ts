@@ -348,27 +348,149 @@ export class ModelManager {
       inst.slashMesh.scale.setScalar(1.25 + strike * 0.55);
       (inst.slashMesh.material as THREE.MeshBasicMaterial).color.set(f.beastTimer > 0 ? '#ef4444' : '#facc15');
     } else if (f.anim === 'Special') {
-      // Full-body Smash Bros Special Choreography!
-      const prog = Math.min(1, 1 - f.atkTimer / 0.36);
-      if (f.characterId === 'chichi' || f.characterId === 'jariko' || f.characterId === 'lola') {
-        // 720° Whirlwind Tornado Spin!
-        torsoY = prog * Math.PI * 4;
-        armLZ = 1.1; armRZ = 1.1;
-        armLX = 0.9; armRX = -0.9;
-        legLZ = 0.6; legRZ = -0.6;
-      } else if (f.characterId === 'melo' || f.characterId === 'michi') {
-        // Blazing horizontal bull/lightning lunge!
-        torsoZ = -1.15;
-        headZ = -0.35;
-        armLZ = 1.3; armRZ = 1.3;
-        legLZ = -1.1; legRZ = -0.9;
-      } else {
-        // Heroic Hadouken / Power Throw!
-        const thrust = Math.sin(prog * Math.PI);
-        torsoZ = -thrust * 0.45;
-        armLZ = thrust * 0.6; armLY = -thrust * 0.4;
-        armRZ = thrust * 0.6; armRY = thrust * 0.4;
-        legLZ = -0.45; legRZ = 0.45;
+      // 8 COMPLETELY DISTINCT, UNMISTAKABLE SPECIAL SKILL BODY ANIMATIONS!
+      const prog = Math.min(1, Math.max(0, 1 - f.atkTimer / 0.52));
+      const def = getCharacter(f.characterId);
+
+      switch (f.characterId) {
+        case 'emil': {
+          // 1. EMIL: Overhead Baseball Pitcher Windup + High Leg Kick Lob!
+          if (prog < 0.35) {
+            const p = prog / 0.35;
+            rootY = -0.22 * p;
+            torsoZ = 0.45 * p;
+            torsoY = -1.1 * p;
+            armLZ = 2.0 * p;
+            armRZ = 2.2 * p;
+            legLZ = 1.25 * p;
+          } else {
+            const p = (prog - 0.35) / 0.65;
+            const whip = Math.sin(p * Math.PI);
+            rootY = 0.14 * whip;
+            torsoZ = -0.55 * whip;
+            torsoY = 1.3 * whip;
+            armRZ = 2.2 - p * 2.8;
+            armLZ = -0.9 * whip;
+            legLZ = 1.25 * (1 - p);
+            legRZ = -0.8 * whip;
+            inst.slashMesh.visible = p < 0.55;
+            inst.slashMesh.scale.setScalar(1.3);
+            (inst.slashMesh.material as THREE.MeshBasicMaterial).color.set('#4ade80');
+          }
+          break;
+        }
+        case 'jariko': {
+          // 2. JARIKO: Soaring Mid-Air Hover + Rapid 4-Beat Wing-Flap Barrage!
+          const lift = Math.sin(prog * Math.PI);
+          const flap = Math.sin(prog * Math.PI * 8);
+          rootY = 0.55 * lift;
+          torsoZ = 0.35 * lift;
+          headZ = -0.25;
+          armLX = 1.45; armRX = -1.45;
+          armLZ = 0.8 + flap * 1.1;
+          armRZ = 0.8 + flap * 1.1;
+          legLZ = -0.75; legRZ = -0.95;
+          tailZ = -0.6 + flap * 0.5;
+          break;
+        }
+        case 'chichi': {
+          // 3. CHICHI: 720° Diagonal Helicopter Spur-Kick Tornado!
+          rootY = 0.42 * Math.sin(prog * Math.PI);
+          torsoZ = 0.72;
+          torsoY = prog * Math.PI * 4;
+          armLX = 1.2; armRX = -1.2;
+          armLZ = 0.6; armRZ = 0.6;
+          legLZ = 1.45; legRZ = -1.45;
+          inst.slashMesh.visible = true;
+          inst.slashMesh.scale.setScalar(1.55);
+          (inst.slashMesh.material as THREE.MeshBasicMaterial).color.set('#ef4444');
+          break;
+        }
+        case 'melo': {
+          // 4. MELO: Stampeding Bull-Charge Head-Down Locomotive Ram!
+          const gallop = Math.sin(prog * Math.PI * 10);
+          rootY = Math.abs(gallop) * 0.14;
+          torsoZ = -1.22;
+          headZ = -0.58;
+          armLZ = -1.35; armRZ = -1.35;
+          legLZ = gallop * 1.4;
+          legRZ = -gallop * 1.4;
+          inst.slashMesh.visible = true;
+          inst.slashMesh.scale.setScalar(1.45);
+          (inst.slashMesh.material as THREE.MeshBasicMaterial).color.set('#facc15');
+          break;
+        }
+        case 'boby': {
+          // 5. BOBY: Full 360° Side-Arm Discus Boomerang Throw!
+          torsoY = -1.8 + prog * (Math.PI * 2 + 1.8);
+          torsoZ = -0.28;
+          armRX = -1.4;
+          armRZ = 0.35;
+          armLZ = -0.75;
+          legLZ = 0.55; legRZ = -0.65;
+          tailY = Math.sin(prog * Math.PI * 6) * 0.8;
+          inst.slashMesh.visible = prog > 0.2 && prog < 0.75;
+          inst.slashMesh.scale.setScalar(1.4);
+          (inst.slashMesh.material as THREE.MeshBasicMaterial).color.set('#38bdf8');
+          break;
+        }
+        case 'rana': {
+          // 6. RANA: Deep Frog-Squat Anticipation -> Violent Head/Neck Tongue Snap!
+          if (prog < 0.32) {
+            const p = prog / 0.32;
+            rootY = -0.34 * p;
+            torsoZ = 0.35 * p;
+            headZ = 0.85 * p;
+            legLZ = 1.05 * p; legRZ = -1.05 * p;
+            armLZ = -0.8 * p; armRZ = -0.8 * p;
+          } else {
+            const p = (prog - 0.32) / 0.68;
+            const snap = Math.sin(p * Math.PI);
+            rootY = -0.22 + snap * 0.25;
+            torsoZ = -0.65 * snap;
+            headZ = -0.85 * snap;
+            armLZ = 1.1 * snap; armRZ = 1.1 * snap;
+            legLZ = 0.8; legRZ = -0.8;
+          }
+          break;
+        }
+        case 'lola': {
+          // 7. LOLA: High Somersault Leap -> Overhead Tail Ground-Pound Slam!
+          const arc = Math.sin(prog * Math.PI);
+          rootY = arc * 0.82;
+          torsoZ = -prog * Math.PI * 2;
+          tailZ = prog < 0.5 ? 1.6 : -1.5;
+          armLZ = 1.4; armRZ = 1.4;
+          legLZ = 0.9; legRZ = 0.9;
+          inst.slashMesh.visible = prog > 0.45 && prog < 0.9;
+          inst.slashMesh.scale.setScalar(1.6);
+          (inst.slashMesh.material as THREE.MeshBasicMaterial).color.set('#10b981');
+          break;
+        }
+        case 'michi': {
+          // 8. MICHI: Anime Iaijutsu Stealth Crouch -> Instant Double-Claw X-Cross Slash!
+          if (prog < 0.32) {
+            const p = prog / 0.32;
+            rootY = -0.36 * p;
+            torsoZ = -0.82 * p;
+            armLZ = -1.1 * p; armLY = 0.8 * p;
+            armRZ = -1.1 * p; armRY = -0.8 * p;
+            legLZ = 0.8 * p; legRZ = -0.8 * p;
+          } else {
+            const p = (prog - 0.32) / 0.68;
+            const slash = Math.sin(p * Math.PI);
+            rootY = 0.22 * slash;
+            torsoZ = -0.45 * slash;
+            torsoY = (p - 0.5) * 2.2;
+            armLZ = 1.85 - p * 2.9; armLX = 0.9;
+            armRZ = -1.2 + p * 3.0; armRX = -0.9;
+            legLZ = -0.9 * slash; legRZ = 0.9 * slash;
+            inst.slashMesh.visible = p < 0.7;
+            inst.slashMesh.scale.setScalar(1.65);
+            (inst.slashMesh.material as THREE.MeshBasicMaterial).color.set(def.accentColor);
+          }
+          break;
+        }
       }
     } else if (f.anim === 'Jump') {
       // Dynamic airborne jump pose!

@@ -601,8 +601,8 @@ export class CombatEngine {
     if (isSuper) f.sp = 0;
     f.specialCooldown = isSuper ? 1.8 : 2.3;
     f.atkType = 'special';
-    f.atkTimer = 0.36;
-    f.atkCooldown = 0.48;
+    f.atkTimer = 0.52;
+    f.atkCooldown = 0.56;
     const dmgScale = isSuper ? 1.45 : 0.82;
     const sizeScale = isSuper ? 1.35 : 1.0;
     // Smash Bros Aerial Up-Recovery boost when firing Special in mid-air!
