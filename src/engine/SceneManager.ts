@@ -526,6 +526,13 @@ export class SceneManager {
       if (f.alive && (f.dashTimer > 0 || f.anim === 'DownB') && Math.random() < 0.72) {
         this.spawnSmokePuff(f.x - f.facing * 0.4, f.y + 0.2, f.z, 0.30);
       }
+      // Ground-slam dust & debris eruption when Dominican weapon smashes the floor!
+      if (f.alive && f.weaponSwingTimer > 0.14 && f.weaponSwingTimer < 0.23) {
+        const gx = f.x + f.facing * 1.45;
+        this.spawnSmokePuff(gx, f.y + 0.15, f.z, 0.48);
+        this.spawnParticles(gx, f.y + 0.2, f.z, '#facc15', 5, 7.5);
+        this.addTrauma(0.28);
+      }
 
       // Spin wheelchair wheels when moving!
       if (vis.wheelchair) {

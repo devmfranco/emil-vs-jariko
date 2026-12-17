@@ -352,18 +352,18 @@ export class CombatEngine {
         if (Math.abs(inp.moveX) > 0.25) f.facing = inp.moveX > 0 ? 1 : -1;
         // Auto-unleash at full 1.1s charge!
         if (f.weaponCharge >= 1.1) {
-          f.weaponSwingTimer = 0.34;
+          f.weaponSwingTimer = 0.38;
           f.weaponDidHit = false;
-          f.atkCooldown = 0.55;
-          f.vx = f.facing * 5.5;
+          f.atkCooldown = 0.58;
+          f.vx = f.facing * 4.5;
           this.audio.swing(f.x);
         }
       } else if (f.weaponCharge > 0) {
-        // Released early -> unleash proportional weapon smash!
-        f.weaponSwingTimer = 0.34;
+        // Released early -> unleash proportional ground-slam smash!
+        f.weaponSwingTimer = 0.38;
         f.weaponDidHit = false;
-        f.atkCooldown = 0.5;
-        f.vx = f.facing * 4.5;
+        f.atkCooldown = 0.52;
+        f.vx = f.facing * 3.8;
         this.audio.swing(f.x);
       }
     } else if (f.hurtTimer > 0) {
@@ -372,22 +372,30 @@ export class CombatEngine {
     }
 
     if (f.weaponSwingTimer > 0) {
+      const prevSwing = f.weaponSwingTimer;
       f.weaponSwingTimer = Math.max(0, f.weaponSwingTimer - dt);
-      if (!f.weaponDidHit && f.weaponSwingTimer < 0.24 && f.weaponSwingTimer > 0.06) {
-        const contactX = f.x + f.facing * 1.15;
+      // Exact moment the Dominican weapon SLAMS the ground (prog ~ 0.42 -> timer crosses 0.22)!
+      if (prevSwing > 0.22 && f.weaponSwingTimer <= 0.22) {
+        this.audio.land(f.x);
+        f.squashY = 0.78;
+      }
+      if (!f.weaponDidHit && f.weaponSwingTimer <= 0.24 && f.weaponSwingTimer > 0.08) {
+        const impactX = f.x + f.facing * 1.45;
+        let hitAny = false;
         for (const other of this.fighters) {
           if (other.id === f.id || !other.alive || other.invulnTimer > 0) continue;
           if (m.hasTeams && other.team === f.team) continue;
-          if (Math.abs(other.x - contactX) < 1.15 && Math.abs(other.y - f.y) < 1.45) {
-            f.weaponDidHit = true;
+          if (Math.abs(other.x - impactX) < 1.85 && Math.abs(other.y - f.y) < 1.65) {
+            hitAny = true;
             const chargeRatio = Math.min(1, f.weaponCharge / 1.1);
             const dmg = Math.round(16 + chargeRatio * 18); // 16 to 34 damage!
             this.applyHit(f, other, dmg, true, def.weaponCallout);
-            other.vx *= 1.25 + chargeRatio * 0.35;
-            other.vy = Math.max(other.vy, 9.5 + chargeRatio * 5.0);
-            break;
+            other.vx = f.facing * (10 + chargeRatio * 7.5);
+            other.vy = Math.max(other.vy, 11.5 + chargeRatio * 6.5);
+            other.grounded = false;
           }
         }
+        if (hitAny) f.weaponDidHit = true;
       }
       if (f.weaponSwingTimer <= 0) {
         f.weaponCharge = 0;

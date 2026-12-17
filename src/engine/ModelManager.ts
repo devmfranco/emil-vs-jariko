@@ -381,28 +381,56 @@ export class ModelManager {
       rootY = -0.35;
       armLZ = 0.8; armRZ = -0.8;
       legLZ = 0.3; legRZ = -0.3;
-    } else if (f.weaponCharge > 0) {
-      // CHARGING DOMINICAN WEAPON SMASH! Pull arm WAY back & tremble with power!
-      const pct = Math.min(1, f.weaponCharge / 1.1);
-      const shake = Math.sin(t * 48) * 0.08 * pct;
-      rootY = -0.18 * pct;
-      torsoZ = 0.35 * pct + shake;
-      torsoY = -1.15 * pct;
-      headZ = -0.15;
-      armRZ = 2.15 + shake;
-      armRY = -0.5;
-      armLZ = 0.7;
-      legLZ = 0.4; legRZ = -0.4;
     } else if (f.weaponSwingTimer > 0) {
-      // MASSIVE FORWARD HOME-RUN SWING WITH DOMINICAN WEAPON!
-      const prog = Math.min(1, Math.max(0, 1 - f.weaponSwingTimer / 0.34));
-      const whip = Math.sin(prog * Math.PI);
-      torsoZ = -0.58 * whip;
-      torsoY = -1.1 + prog * 2.5;
-      armRZ = 2.15 - prog * 3.2;
-      armRY = 0.65 * whip;
-      armLZ = -0.9 * whip;
-      legLZ = -0.6 * whip; legRZ = 0.75 * whip;
+      // VIOLENT OVERHEAD GROUND-SLAM! Smashes the Dominican weapon straight down onto the floor!
+      const prog = Math.min(1, Math.max(0, 1 - f.weaponSwingTimer / 0.38));
+      if (prog < 0.42) {
+        // Fast downward overhead slam onto the ground
+        const p = prog / 0.42;
+        const ease = p * p;
+        rootY = -0.14 - 0.18 * ease;
+        torsoZ = 0.25 - 1.20 * ease;  // Bends forward sharply toward the floor
+        torsoY = 0.15 * ease;
+        headZ = -0.35 * ease;
+        armRZ = 2.45 - 3.60 * ease;   // From high overhead (+2.45) straight down to floor (-1.15)!
+        armLZ = 0.5 - 1.4 * ease;
+        legLZ = -0.45 * ease;
+        legRZ = 0.65 * ease;
+      } else if (prog < 0.78) {
+        // Planted into the ground with impact tremor!
+        const shake = Math.sin(t * 70) * 0.06;
+        rootY = -0.32;
+        torsoZ = -0.95 + shake;
+        torsoY = 0.15;
+        headZ = -0.35;
+        armRZ = -1.15 + shake;
+        armLZ = -0.9;
+        legLZ = -0.45;
+        legRZ = 0.65;
+      } else {
+        // Recovery back up from the floor
+        const p = (prog - 0.78) / 0.22;
+        rootY = -0.32 * (1 - p);
+        torsoZ = -0.95 * (1 - p);
+        headZ = -0.35 * (1 - p);
+        armRZ = -1.15 * (1 - p);
+        armLZ = -0.9 * (1 - p);
+        legLZ = -0.45 * (1 - p);
+        legRZ = 0.65 * (1 - p);
+      }
+    } else if (f.weaponCharge > 0) {
+      // CHARGING OVERHEAD GROUND-SLAM! Lift Dominican weapon HIGH above head & tremble!
+      const pct = Math.min(1, f.weaponCharge / 1.1);
+      const shake = Math.sin(t * 48) * 0.07 * pct;
+      rootY = -0.14 * pct;
+      torsoZ = 0.25 * pct + shake;
+      torsoY = 0;
+      headZ = 0.22 * pct;
+      armRZ = 2.45 * Math.min(1, 0.35 + pct * 0.65) + shake;
+      armRY = 0;
+      armLZ = 0.65 * pct;
+      legLZ = 0.35 * pct;
+      legRZ = -0.35 * pct;
     } else if (f.anim === 'Hurt') {
       torsoZ = 0.55;
       headZ = 0.45;
