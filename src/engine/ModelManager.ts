@@ -148,18 +148,18 @@ export class ModelManager {
     beastRoot.visible = false;
     modelGroup.add(beastRoot);
 
-    // Glowing 3D Melee Slash Arc (flashes on every Fast & Heavy hit!)
+    // Glowing GIANT Smash-Ultimate style sweeping Melee Slash Crescent!
     const slashMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(0.95, 0.14, 8, 18, Math.PI * 0.9),
+      new THREE.TorusGeometry(1.32, 0.24, 10, 24, Math.PI * 1.15),
       new THREE.MeshBasicMaterial({
         color: '#fde047',
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.94,
         side: THREE.DoubleSide
       })
     );
-    slashMesh.position.set(0.75, 0.95, 0);
-    slashMesh.rotation.z = -Math.PI * 0.45;
+    slashMesh.position.set(0.62, 0.95, 0);
+    slashMesh.rotation.z = -Math.PI * 0.55;
     slashMesh.visible = false;
     modelGroup.add(slashMesh);
 

@@ -385,7 +385,20 @@ export class SceneManager {
       this.arenaGroup.add(rope);
     });
 
-    // Stadium overhead spotlight beams
+    // Stadium overhead spotlight beams + Live Jumbotron Screen (inspired by Pokémon Stadium 2!)
+    const jumboFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(11.5, 5.8, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 })
+    );
+    jumboFrame.position.set(0, 6.2, -10.5);
+    this.arenaGroup.add(jumboFrame);
+    const jumboScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(10.6, 4.9),
+      new THREE.MeshBasicMaterial({ color: 0x0b4da2 })
+    );
+    jumboScreen.position.set(0, 6.2, -10.2);
+    this.arenaGroup.add(jumboScreen);
+
     [-6, 0, 6].forEach((lx) => {
       const lamp = new THREE.Mesh(
         new THREE.BoxGeometry(1.8, 0.4, 0.8),
@@ -504,6 +517,16 @@ export class SceneManager {
         this.spawnParticles(f.x + (Math.random() - 0.5) * 0.9, f.y + 1.0, f.z, '#facc15', 1, 3.8);
       }
 
+      // Smash Ultimate white billowing launch smoke trail when knocked flying!
+      const speedMag = Math.hypot(f.vx, f.vy);
+      if (f.alive && f.hurtTimer > 0 && speedMag > 8.5 && Math.random() < 0.78) {
+        this.spawnSmokePuff(f.x, f.y + 0.85, f.z - 0.1, 0.36 + Math.min(0.28, speedMag * 0.014));
+      }
+      // Crisp dash dust puffs on ground!
+      if (f.alive && f.dashTimer > 0 && Math.random() < 0.65) {
+        this.spawnSmokePuff(f.x - f.facing * 0.4, f.y + 0.2, f.z, 0.28);
+      }
+
       // Spin wheelchair wheels when moving!
       if (vis.wheelchair) {
         vis.wheelchair.traverse((node) => {
@@ -520,6 +543,56 @@ export class SceneManager {
       const flashing = f.hurtTimer > 0 && Math.floor(f.hurtTimer * 24) % 2 === 0;
       this.models.setHurtFlash(vis, flashing);
     }
+  }
+
+  /** Smash Ultimate Red-Lightning Kill-Spark on devastating high-% hits! */
+  public spawnKillSpark(x: number, y: number, z: number) {
+    this.spawnShockwave(x, y, z, '#ef4444', 5.8, 0);
+    this.spawnShockwave(x, y, z, '#111111', 4.6, 0);
+    this.spawnShockwave(x, y, z, '#facc15', 3.4, Math.PI / 2);
+    this.spawnParticles(x, y, z, '#ef4444', 32, 16);
+    this.spawnParticles(x, y, z, '#111111', 18, 14);
+  }
+
+  /** Smash Bros Giant Blast-Zone K.O. Pillar Explosion from stage edge! */
+  public spawnBlastZoneBeam(x: number, y: number, colorHex: string) {
+    const beam = new THREE.Mesh(
+      new THREE.ConeGeometry(2.6, 14, 12),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 })
+    );
+    beam.position.set(x, y, 0);
+    // Point beam inward toward center of arena!
+    const angle = Math.atan2(-y + 2, -x);
+    beam.rotation.z = angle - Math.PI / 2;
+    this.scene.add(beam);
+    this.shockwaves.push({
+      mesh: beam,
+      life: 0.55,
+      maxLife: 0.55,
+      maxScale: 2.2,
+      spin: 0
+    });
+    this.spawnShockwave(x, y, 0, '#ffffff', 6.0, 0);
+    this.spawnParticles(x, y, 0, colorHex, 36, 18);
+  }
+
+  /** Billowing white cartoon smoke puff (Smash launch trail & dash dust!) */
+  public spawnSmokePuff(x: number, y: number, z: number, scale = 0.42) {
+    const puff = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(scale, 1),
+      new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.88 })
+    );
+    puff.position.set(x, y, z);
+    this.scene.add(puff);
+    this.particles.push({
+      mesh: puff,
+      vx: (Math.random() - 0.5) * 1.4,
+      vy: 0.8 + Math.random() * 1.2,
+      vz: (Math.random() - 0.5) * 1.0,
+      life: 0.42,
+      maxLife: 0.42,
+      gravity: -0.6
+    });
   }
 
   /** Spawns an expanding glowing 3D MUGEN/Smash shockwave ring */

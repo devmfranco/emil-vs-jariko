@@ -77,14 +77,24 @@ const combat = new CombatEngine(audio, {
   onHit: (attacker, target, _dmg, heavy, word) => {
     const color = heavy ? '#fde047' : '#ffffff';
     sceneMgr.spawnParticles(target.x, target.y + 1.0, target.z, color, heavy ? 22 : 10, heavy ? 11 : 7);
-    if (heavy) {
+    const isKillSpark = heavy && ((combat.mode.isSmash && target.damagePercent >= 85) || (!combat.mode.isSmash && target.hp <= 25));
+    if (isKillSpark) {
+      sceneMgr.spawnKillSpark(target.x, target.y + 1.0, target.z);
+    } else if (heavy) {
       sceneMgr.spawnShockwave(target.x, target.y + 1.0, target.z, '#fde047', 2.8, 0);
     }
+    // Shake target's Smash HUD damage card!
+    const tCard = hudCardEls.get(target.id);
+    if (tCard) {
+      tCard.classList.remove('hit-pop');
+      void tCard.offsetWidth;
+      tCard.classList.add('hit-pop');
+    }
     if (attacker.isLocal || target.isLocal) {
-      sceneMgr.addTrauma(heavy ? 0.55 : 0.25);
+      sceneMgr.addTrauma(isKillSpark ? 0.85 : heavy ? 0.55 : 0.25);
       input.rumble(heavy ? 0.65 : 0.25, heavy ? 0.45 : 0.15, heavy ? 150 : 80);
     }
-    spawnFloatingWord(target.x, target.y, target.z, word, heavy ? '#fde047' : '#fb923c');
+    spawnFloatingWord(target.x, target.y, target.z, isKillSpark ? '¡SMASH! ⚡' : word, isKillSpark ? '#ef4444' : heavy ? '#fde047' : '#fb923c');
 
     if (matchType === 'online' && attacker.id !== target.id && (attacker.isLocal || (attacker.isBot && net.isHost()))) {
       net.sendCombatEvent({
@@ -128,8 +138,9 @@ const combat = new CombatEngine(audio, {
     }
   },
   onKO: (victim, killer) => {
-    sceneMgr.spawnParticles(victim.x, victim.y + 1.0, victim.z, '#ef4444', 28, 12);
-    sceneMgr.addTrauma(0.75);
+    const def = getCharacter(victim.characterId);
+    sceneMgr.spawnBlastZoneBeam(victim.x, victim.y + 1.0, def.accentColor);
+    sceneMgr.addTrauma(0.85);
     spawnFloatingWord(victim.x, victim.y + 0.3, victim.z, '¡K.O.! 💀', '#ef4444');
     if (matchType === 'online' && (net.isHost() || victim.isLocal)) {
       net.sendCombatEvent({ kind: 'ko', victimId: victim.id, killerId: killer?.id || null });

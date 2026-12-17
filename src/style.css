@@ -255,6 +255,16 @@ body.in-match #rotate-hint {
   background: var(--mango);
 }
 
+.hud-card.hit-pop {
+  animation: hudShake 0.24s ease-out;
+}
+
+@keyframes hudShake {
+  0% { transform: skewX(-5deg) scale(1.16) translate(-4px, -2px); }
+  40% { transform: skewX(-5deg) scale(1.08) translate(4px, 2px); }
+  100% { transform: skewX(-5deg) scale(1) translate(0, 0); }
+}
+
 .hud-card.dead { opacity: 0.4; filter: grayscale(0.8); }
 .hud-card.team1 { border-top: 6px solid var(--crimson); }
 .hud-card.team2 { border-top: 6px solid var(--cobalt); }

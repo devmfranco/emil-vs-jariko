@@ -586,6 +586,10 @@ export class CombatEngine {
     f.atkCooldown = 0.48;
     const dmgScale = isSuper ? 1.45 : 0.82;
     const sizeScale = isSuper ? 1.35 : 1.0;
+    // Smash Bros Aerial Up-Recovery boost when firing Special in mid-air!
+    if (!f.grounded && !remoteVisualOnly) {
+      f.vy = Math.max(f.vy, 11.5);
+    }
     this.audio.special(f.x);
     this.hooks.onSpecial(f);
 
@@ -741,7 +745,8 @@ export class CombatEngine {
     if (attacker.comboCount >= 3) this.audio.combo();
 
     if (heavy && (attacker.isLocal || target.isLocal)) {
-      this.hitStopTimer = 0.045;
+      const isKillSpark = (this.mode.isSmash && target.damagePercent >= 85) || (!this.mode.isSmash && target.hp <= 25);
+      this.hitStopTimer = isKillSpark ? 0.13 : 0.045;
     }
 
     const pool = this.mode.hasWheelchairs ? INVALIDOS_WORDS : COMIC_WORDS;
